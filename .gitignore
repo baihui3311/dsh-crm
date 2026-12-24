@@ -1,0 +1,10 @@
+node_modules/
+*.tgz
+*.log
+dist/
+.out/
+data/
+*.db
+*.db-wal
+*.db-shm
+.session_secret

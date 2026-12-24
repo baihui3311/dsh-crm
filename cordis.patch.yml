@@ -1,0 +1,7 @@
+# DSH bundle patch：把本包载入宿主（loader 条目形态，当前 DSH 要求顶层数组）。
+# client 半区（侧栏「M10 CRM」图标 + main 面板）在 client.js 声明；
+# 服务端（web 同源面 + /api）由 server/index.js 编程注册。
+
+- insert:
+    - id: m10-crm
+      name: 'dsh-plugin-m10-crm'

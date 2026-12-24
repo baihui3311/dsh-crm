@@ -1,0 +1,15 @@
+{
+  "ns": "dsh-plugin-m10-crm",
+  "panel": {
+    "title": "M10 CRM",
+    "description": "Lead-to-payment CRM with an AI assistant, running fully local on SQLite"
+  },
+  "sidebar": {
+    "title": "M10 CRM"
+  },
+  "status": {
+    "starting": "Initializing local database…",
+    "ready": "Data ready",
+    "failed": "Initialization failed: {message}"
+  }
+}

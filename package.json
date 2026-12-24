@@ -1,0 +1,43 @@
+{
+  "name": "dsh-plugin-m10-crm",
+  "version": "0.1.0",
+  "description": "M10 CRM 个人版：线索到回款全流程 + AI 助手，本地 SQLite 单机运行",
+  "keywords": ["dsh-plugin", "deepseek-harness", "crm", "sales"],
+  "private": false,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0",
+    "dsh": ">=0.2.0-rc.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baihui3311/dsh-crm.git"
+  },
+  "license": "MIT",
+  "exports": {
+    ".": "./server/index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "server/",
+    "web/",
+    "client.js",
+    "locale/",
+    "icon.svg",
+    "cordis.patch.yml",
+    "CHANGELOG.md",
+    "README.md"
+  ],
+  "scripts": {
+    "selfcheck": "node launcher.mjs selfcheck",
+    "serve": "node launcher.mjs serve"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "platform": "web", "immediately": true }
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

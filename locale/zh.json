@@ -1,0 +1,15 @@
+{
+  "ns": "dsh-plugin-m10-crm",
+  "panel": {
+    "title": "M10 CRM",
+    "description": "线索到回款全流程 + AI 助手，本地 SQLite 单机运行"
+  },
+  "sidebar": {
+    "title": "M10 CRM"
+  },
+  "status": {
+    "starting": "正在初始化本地数据库…",
+    "ready": "数据就绪",
+    "failed": "初始化失败：{message}"
+  }
+}
