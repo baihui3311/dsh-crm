@@ -107,3 +107,9 @@
 - [ ] 用户安装 git → commit/tag → push 空仓 → npm 网页上传 → awesome 首录 PR
 - [ ] 面板内冒烟：健康看板/建客户/建商机/AI 对话降级应答
 - [ ] （后续上架）GitHub 建仓（Public 非 fork）→ 话术一全链路
+
+### 2026-12-28 · v0.1.2 变更明细
+
+- **新增**：合同「手动追加回款分期」——`POST /p2/plans`（期名/金额/到期日必填，金额>0，分期合计不得超合同金额，超额报错并提示剩余可分额度）；前端回款计划页「＋新增收款」弹窗（合同选择器 + 默认到期日 today+30），双语词条补充（新增分期/新增收款/如：预付款）。
+- **修复**：12 个路由文件中 `ctx.query`（URL 查询参数）与 db 层 `query()` 函数的命名遮蔽——统一改为 `query as dbQuery` 导入；此前部分接口存在运行期 TypeError 隐患（解构 `const { user, db, query } = ctx` 拿到的是 querystring 对象而非函数）。
+- 验证：`node --check` 14 个变更文件全绿；selfcheck 通过。

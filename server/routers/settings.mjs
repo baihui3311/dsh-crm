@@ -5,7 +5,7 @@
 
 import { createRouter } from '../router.mjs'
 import { ApiError, ok, paging, audit } from '../common.mjs'
-import { query, queryOne, execute, scalar, writeTx } from '../db.mjs'
+import { query as dbQuery, queryOne, execute, scalar, writeTx } from '../db.mjs'
 import { requireAdmin, hashPassword, randomPassword } from '../auth.mjs'
 
 export const router = createRouter()
@@ -31,8 +31,8 @@ function dictUsage(db, key, value) {
 router.get('/settings/dicts', async ctx => {
   const user = ctx.user
   const out = []
-  for (const t of query(ctx.db, 'SELECT key,label FROM dict_type ORDER BY key')) {
-    const items = query(ctx.db, 'SELECT id,value,seq,enabled FROM dict_item WHERE type_key = ? ORDER BY seq,id', [t.key])
+  for (const t of dbQuery(ctx.db, 'SELECT key,label FROM dict_type ORDER BY key')) {
+    const items = dbQuery(ctx.db, 'SELECT id,value,seq,enabled FROM dict_item WHERE type_key = ? ORDER BY seq,id', [t.key])
     for (const it of items) {
       it.used = dictUsage(ctx.db, t.key, it.value)
     }
@@ -103,7 +103,7 @@ router.delete('/settings/dict-items/:item_id', async ctx => {
 
 router.get('/settings/stages', async ctx => {
   // Python 版仅做 current_user 鉴权；引擎分发前已统一注入并校验
-  const rows = query(ctx.db, 'SELECT id,name,seq,color,terminal,enabled FROM opp_stage ORDER BY seq')
+  const rows = dbQuery(ctx.db, 'SELECT id,name,seq,color,terminal,enabled FROM opp_stage ORDER BY seq')
   for (const r of rows) {
     r.used = scalar(ctx.db, 'SELECT COUNT(*) FROM opportunity WHERE stage = ?', [r.name], 0)
   }
@@ -193,7 +193,7 @@ router.get('/settings/params-meta', async ctx => {
 
 router.get('/settings/params', async ctx => {
   // Python 版仅做 current_user 鉴权；引擎分发前已统一注入并校验
-  return ok(Object.fromEntries(query(ctx.db, 'SELECT key,value FROM sys_param ORDER BY key').map(r => [r.key, r.value])))
+  return ok(Object.fromEntries(dbQuery(ctx.db, 'SELECT key,value FROM sys_param ORDER BY key').map(r => [r.key, r.value])))
 })
 
 router.put('/settings/params', async ctx => {
@@ -301,7 +301,7 @@ router.get('/settings/audit', async ctx => {
   }
   const clause = where.join(' AND ')
   const total = scalar(ctx.db, `SELECT COUNT(*) FROM audit_log WHERE ${clause}`, params, 0)
-  const rows = query(
+  const rows = dbQuery(
     ctx.db,
     `SELECT * FROM audit_log WHERE ${clause} ORDER BY id DESC LIMIT ? OFFSET ?`,
     [...params, size, (page - 1) * size],

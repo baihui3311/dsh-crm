@@ -10,7 +10,7 @@
 
 import { createRouter } from '../router.mjs'
 import { ApiError, audit, jdays, now, ok, paging, toFen, today } from '../common.mjs'
-import { execute, query, queryOne, scalar, writeTx } from '../db.mjs'
+import { execute, query as dbQuery, queryOne, scalar, writeTx } from '../db.mjs'
 import { nextCodeOn } from '../codes.mjs'
 
 export const router = createRouter()
@@ -67,12 +67,12 @@ router.get('/p2/contracts', async ctx => {
   const clause = where.join(' AND ')
   const total = scalar(ctx.db, 'SELECT COUNT(*) FROM contract k JOIN customer c ON c.id=k.customer_id WHERE ' + clause, params, 0)
   const [page, size] = paging(ctx.query)
-  const rows = query(ctx.db,
+  const rows = dbQuery(ctx.db,
     'SELECT k.* FROM contract k JOIN customer c ON c.id=k.customer_id WHERE '
     + clause + ' ORDER BY k.created_at DESC LIMIT ? OFFSET ?',
     [...params, size, (page - 1) * size])
   const views = rows.map(r => _contractView(ctx.db, r))
-  const counts = query(ctx.db, 'SELECT status AS status, COUNT(*) AS n FROM contract GROUP BY status')
+  const counts = dbQuery(ctx.db, 'SELECT status AS status, COUNT(*) AS n FROM contract GROUP BY status')
   return ok({ rows: views, total: total || 0, page, size, statusCounts: counts, scope: user.scope })
 })
 
@@ -209,6 +209,33 @@ router.post('/p2/contracts/:cid/plans', async ctx => {
   return ok({ codes: codesOut }, '已生成')
 })
 
+
+router.post('/p2/plans', async ctx => {
+  const user = ctx.user
+  const body = ctx.body ?? {}
+  const cid = Number(body.contractId)
+  const row = _contractBy(ctx.db, cid)
+  const name = (body.periodName || '').trim()
+  const amount = toFen(body.amount)
+  const due = (body.dueDate || '').trim()
+  if (!name || !due) throw new ApiError('期名与到期日必填')
+  if (amount <= 0) throw new ApiError('金额必须大于 0')
+  const planned = scalar(ctx.db, 'SELECT IFNULL(SUM(plan_amount_fen),0) FROM payment_plan WHERE contract_id=?', [cid], 0)
+  if (planned + amount > row.amount_fen) {
+    const remain = ((row.amount_fen - planned) / 100).toFixed(2)
+    throw new ApiError(`分期合计超出合同金额（剩余可分期 ${remain} 元）`)
+  }
+  let code = ''
+  writeTx(ctx.db, conn => {
+    code = nextCodeOn(conn, 'payment_plan')
+    conn.prepare(
+      "INSERT INTO payment_plan(code,contract_id,period_name,plan_amount_fen,due_date,status,created_at) VALUES (?,?,?,?,?, '未回款', ?)"
+    ).run(code, cid, name, amount, due, now())
+  })
+  audit('新增回款分期', 'payment_plan', code, { after: { contract: row.code, amount }, user, ip: ctx.ip })
+  return ok({ code }, '已新增')
+})
+
 router.get('/p2/orders', async ctx => {
   const user = ctx.user
   const where = ['1=1']
@@ -227,16 +254,16 @@ router.get('/p2/orders', async ctx => {
   const total = scalar(ctx.db,
     'SELECT COUNT(*) FROM sales_order o JOIN contract k ON k.id=o.contract_id WHERE ' + clause, params, 0)
   const [page, size] = paging(ctx.query)
-  const rows = query(ctx.db,
+  const rows = dbQuery(ctx.db,
     'SELECT o.*, k.code AS contract_code, k.project_name, c.name AS customerName FROM sales_order o '
     + 'JOIN contract k ON k.id=o.contract_id JOIN customer c ON c.id=o.customer_id WHERE '
     + clause + ' ORDER BY o.created_at DESC LIMIT ? OFFSET ?',
     [...params, size, (page - 1) * size])
-  const counts = query(ctx.db, 'SELECT status AS status, COUNT(*) AS n FROM sales_order GROUP BY status')
+  const counts = dbQuery(ctx.db, 'SELECT status AS status, COUNT(*) AS n FROM sales_order GROUP BY status')
   for (const r of rows) {
     const ordered = scalar(ctx.db, 'SELECT IFNULL(SUM(qty),0) FROM order_line WHERE order_id=?', [r.id], 0)
     const shipped = scalar(ctx.db, 'SELECT IFNULL(SUM(qty),0) FROM shipment WHERE order_id=?', [r.id], 0)
-    const lines = query(ctx.db, 'SELECT product,qty,unit_price_fen,amount_fen FROM order_line WHERE order_id=?', [r.id])
+    const lines = dbQuery(ctx.db, 'SELECT product,qty,unit_price_fen,amount_fen FROM order_line WHERE order_id=?', [r.id])
     Object.assign(r, { orderedQty: ordered, shippedQty: shipped, lines })
   }
   return ok({ rows, total: total || 0, page, size, statusCounts: counts, scope: user.scope })
@@ -347,12 +374,12 @@ router.get('/p2/shipments', async ctx => {
   const clause = where.join(' AND ')
   const total = scalar(ctx.db, 'SELECT COUNT(*) FROM shipment s WHERE ' + clause, params, 0)
   const [page, size] = paging(ctx.query)
-  const rows = query(ctx.db,
+  const rows = dbQuery(ctx.db,
     'SELECT s.*, k.project_name FROM shipment s '
     + 'LEFT JOIN sales_order o ON o.id=s.order_id LEFT JOIN contract k ON k.id=o.contract_id WHERE '
     + clause + ' ORDER BY s.created_at DESC LIMIT ? OFFSET ?',
     [...params, size, (page - 1) * size])
-  const counts = query(ctx.db, 'SELECT status AS status, COUNT(*) AS n FROM shipment GROUP BY status')
+  const counts = dbQuery(ctx.db, 'SELECT status AS status, COUNT(*) AS n FROM shipment GROUP BY status')
   return ok({ rows, total: total || 0, page, size, statusCounts: counts, scope: user.scope })
 })
 
@@ -387,12 +414,12 @@ router.get('/p2/payments', async ctx => {
     'SELECT COUNT(*) FROM payment_plan p JOIN contract k ON k.id=p.contract_id JOIN customer c ON c.id=k.customer_id WHERE '
     + clause, params, 0)
   const [page, size] = paging(ctx.query)
-  const rows = query(ctx.db,
+  const rows = dbQuery(ctx.db,
     'SELECT p.*, k.code AS contract_code, k.project_name, k.deadline, c.name AS customerName FROM payment_plan p '
     + 'JOIN contract k ON k.id=p.contract_id JOIN customer c ON c.id=k.customer_id WHERE '
     + clause + ' ORDER BY p.due_date ASC LIMIT ? OFFSET ?',
     [...params, size, (page - 1) * size])
-  const counts = query(ctx.db, 'SELECT status AS status, COUNT(*) AS n FROM payment_plan GROUP BY status')
+  const counts = dbQuery(ctx.db, 'SELECT status AS status, COUNT(*) AS n FROM payment_plan GROUP BY status')
   const todayStr = today()
   for (const r of rows) {
     const paid = scalar(ctx.db, 'SELECT IFNULL(SUM(paid_amount_fen),0) FROM payment_record WHERE plan_id=?', [r.id], 0)

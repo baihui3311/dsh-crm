@@ -14,7 +14,7 @@ import { spawn } from 'node:child_process'
 
 import { createRouter } from '../router.mjs'
 import { ApiError, ok, audit, now } from '../common.mjs'
-import { query, queryOne, execute, scalar } from '../db.mjs'
+import { query as dbQuery, queryOne, execute, scalar } from '../db.mjs'
 import { requireAdmin, scopeSql } from '../auth.mjs'
 
 export const router = createRouter()
@@ -80,12 +80,12 @@ function crmFacts(db, user, question) {
   const where = cond ? ' AND ' + cond : ''
   const facts = { scope: user.scope, todos: [], overdue: [], openOpps: [], matched: [] }
 
-  facts.todos = query(
+  facts.todos = dbQuery(
     db,
     'SELECT kind,title,meta,due_at FROM todo WHERE done=0 AND (owner_id = ? OR owner_id IS NULL) ORDER BY due_at LIMIT 5',
     [user.id],
   )
-  facts.overdue = query(
+  facts.overdue = dbQuery(
     db,
     `SELECT p.code,p.due_date,p.plan_amount_fen,p.period_name,k.code AS contract,c.name AS customer
      FROM payment_plan p JOIN contract k ON k.id = p.contract_id JOIN customer c ON c.id = k.customer_id
@@ -93,7 +93,7 @@ function crmFacts(db, user, question) {
      ORDER BY p.due_date LIMIT 8`,
     args,
   )
-  facts.openOpps = query(
+  facts.openOpps = dbQuery(
     db,
     `SELECT o.code,o.name,o.stage,o.amount_fen,o.expect_close_date,c.name AS customer
      FROM opportunity o JOIN customer c ON c.id = o.customer_id
@@ -113,7 +113,7 @@ function crmFacts(db, user, question) {
   }
   const kw = String(question || '').trim()
   if (kw.length >= 2 && !codes.length) {
-    for (const c of query(db, `SELECT code,name,industry FROM customer WHERE name LIKE ?${where} LIMIT 5`, [`%${kw}%`, ...args])) {
+    for (const c of dbQuery(db, `SELECT code,name,industry FROM customer WHERE name LIKE ?${where} LIMIT 5`, [`%${kw}%`, ...args])) {
       facts.matched.push({ table: 'customer', row: c })
     }
   }
@@ -137,7 +137,7 @@ function refVisible(db, user, code) {
 
 function pickMemories(db, user, limit = 8) {
   if (!param(db, 'ai_memory_enabled', 1)) return [[], 0]
-  const rows = query(db, 'SELECT * FROM ai_memory WHERE user_id = ? AND enabled = 1 ORDER BY hits DESC, updated_at DESC LIMIT 20', [user.id])
+  const rows = dbQuery(db, 'SELECT * FROM ai_memory WHERE user_id = ? AND enabled = 1 ORDER BY hits DESC, updated_at DESC LIMIT 20', [user.id])
   const kept = []
   let dropped = 0
   for (const m of rows) {
@@ -176,7 +176,7 @@ function storeMemory(db, user, content, refs, sessionId, msgId) {
   audit('写入AI记忆', 'ai_memory', content, { after: { refs }, user })
   const total = scalar(db, 'SELECT COUNT(*) FROM ai_memory WHERE user_id = ?', [user.id], 0) || 0
   if (total > cap) {
-    const overflow = query(
+    const overflow = dbQuery(
       db,
       'SELECT id,content FROM ai_memory WHERE user_id = ? ORDER BY hits ASC, created_at ASC LIMIT ?',
       [user.id, total - cap],
@@ -199,7 +199,7 @@ function extractMemories(db, user, sessionId, question, qmsgId) {
 
 function history(db, user, sessionId) {
   const rounds = param(db, 'ai_window_rounds', 8)
-  const msgs = query(db, 'SELECT * FROM ai_message WHERE session_id = ? ORDER BY id', [sessionId])
+  const msgs = dbQuery(db, 'SELECT * FROM ai_message WHERE session_id = ? ORDER BY id', [sessionId])
   const keep = rounds * 2
   let older, recent
   if (msgs.length > keep) {
@@ -209,7 +209,7 @@ function history(db, user, sessionId) {
     older = []
     recent = msgs
   }
-  let summaries = query(db, 'SELECT * FROM ai_summary WHERE session_id = ? ORDER BY upto_msg_id DESC', [sessionId])
+  let summaries = dbQuery(db, 'SELECT * FROM ai_summary WHERE session_id = ? ORDER BY upto_msg_id DESC', [sessionId])
   if (older.length && (!summaries.length || summaries[0].upto_msg_id < older[older.length - 1].id)) {
     const lines = older
       .filter(m => m.role === 'user')
@@ -425,7 +425,7 @@ router.get('/ai/sessions', async ctx => {
   const user = ctx.user
   // FastAPI limit: int = 30；缺省取 30，非法值按 intParam 归 0 后再夹取
   const limit = ctx.query.limit == null || ctx.query.limit === '' ? 30 : intParam(ctx.query.limit)
-  const rows = query(
+  const rows = dbQuery(
     ctx.db,
     'SELECT id,title,pinned,model,msg_count,last_at,created_at FROM ai_session WHERE user_id = ? ORDER BY pinned DESC, last_at DESC LIMIT ?',
     [user.id, Math.max(1, Math.min(100, limit))],
@@ -472,7 +472,7 @@ router.get('/ai/sessions/:sid/messages', async ctx => {
   const user = ctx.user
   const sid = intParam(ctx.params.sid)
   ownedSession(ctx.db, user, sid)
-  const rows = query(ctx.db, 'SELECT * FROM ai_message WHERE session_id = ? ORDER BY id', [sid])
+  const rows = dbQuery(ctx.db, 'SELECT * FROM ai_message WHERE session_id = ? ORDER BY id', [sid])
   return ok(rows)
 })
 
@@ -553,9 +553,9 @@ router.get('/ai/memories', async ctx => {
   const kw = String(ctx.query.kw ?? '')
   let rows
   if (kw) {
-    rows = query(ctx.db, 'SELECT * FROM ai_memory WHERE user_id = ? AND content LIKE ? ORDER BY hits DESC, updated_at DESC', [user.id, `%${kw}%`])
+    rows = dbQuery(ctx.db, 'SELECT * FROM ai_memory WHERE user_id = ? AND content LIKE ? ORDER BY hits DESC, updated_at DESC', [user.id, `%${kw}%`])
   } else {
-    rows = query(ctx.db, 'SELECT * FROM ai_memory WHERE user_id = ? ORDER BY enabled DESC, hits DESC, updated_at DESC', [user.id])
+    rows = dbQuery(ctx.db, 'SELECT * FROM ai_memory WHERE user_id = ? ORDER BY enabled DESC, hits DESC, updated_at DESC', [user.id])
   }
   return ok({ rows, cap: param(ctx.db, 'ai_memory_cap', 50), enabled: !!param(ctx.db, 'ai_memory_enabled', 1) })
 })
@@ -586,7 +586,7 @@ router.post('/ai/forget', async ctx => {
   const msg = queryOne(ctx.db, 'SELECT * FROM ai_message WHERE id = ?', [mid])
   if (!msg) throw new ApiError('消息不存在', { http: 404 })
   const sess = ownedSession(ctx.db, user, msg.session_id)
-  const rows = query(ctx.db, 'SELECT id,content FROM ai_memory WHERE user_id = ? AND source_msg IN (SELECT id FROM ai_message WHERE session_id = ? AND id <= ?)', [user.id, sess.id, mid])
+  const rows = dbQuery(ctx.db, 'SELECT id,content FROM ai_memory WHERE user_id = ? AND source_msg IN (SELECT id FROM ai_message WHERE session_id = ? AND id <= ?)', [user.id, sess.id, mid])
   let removed = 0
   for (const r of rows) {
     execute(ctx.db, 'DELETE FROM ai_memory WHERE id = ?', [r.id])

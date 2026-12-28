@@ -4,7 +4,7 @@
 // W1 只提供读接口与计数（表已建好，写入接口在 W2-W5 逐模块补齐），
 // 这样前端导航可以直接对接真实 API，而不是等所有模块做完才联调。
 
-import { query, scalar } from '../db.mjs'
+import { query as dbQuery, scalar } from '../db.mjs'
 import { ApiError, ok, paging } from '../common.mjs'
 import { scopeSql } from '../auth.mjs'
 import { createRouter } from '../router.mjs'
@@ -29,7 +29,8 @@ const MODULES = {
 router.get('/records/:module', async ctx => {
   const cfg = MODULES[ctx.params.module]
   if (!cfg) throw new ApiError(`未定义的模块：${ctx.params.module}`, { http: 404 })
-  const { user, db, query } = ctx
+  const { user, db } = ctx
+  const query = ctx.query
   const where = ['1=1']
   const params = []
   const [cond, args] = scopeSql(user, cfg.owner, cfg.team)
@@ -52,18 +53,18 @@ router.get('/records/:module', async ctx => {
   const clause = where.join(' AND ')
   const total = scalar(db, `SELECT COUNT(*) FROM ${cfg.table} WHERE ${clause}`, params, 0)
   const [page, size] = paging(query)
-  const rows = query(
+  const rows = dbQuery(
     db,
     `SELECT * FROM ${cfg.table} WHERE ${clause} ORDER BY ${cfg.order} LIMIT ? OFFSET ?`,
     [...params, size, (page - 1) * size],
   )
   // 状态计数按数据范围与关键词统计，不受当前 status 筛选影响，否则选中某状态后其余计数会归零
   const counts = cfg.status
-    ? query(db, `SELECT ${cfg.status} AS status, COUNT(*) AS n FROM ${cfg.table} WHERE ${baseClause} GROUP BY ${cfg.status}`, baseParams)
+    ? dbQuery(db, `SELECT ${cfg.status} AS status, COUNT(*) AS n FROM ${cfg.table} WHERE ${baseClause} GROUP BY ${cfg.status}`, baseParams)
     : []
   if (ctx.params.module === 'imports') {
     const names = {}
-    for (const r of query(db, 'SELECT id,name FROM sys_user')) names[r.id] = r.name
+    for (const r of dbQuery(db, 'SELECT id,name FROM sys_user')) names[r.id] = r.name
     for (const r of rows) r.operatorName = names[r.operator_id] || '系统'
   }
   return ok({ rows, total: total || 0, page, size, statusCounts: counts, scope: user.scope })

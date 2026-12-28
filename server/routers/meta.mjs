@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 import { createRouter } from '../router.mjs'
 import { ApiError, ok, now, today } from '../common.mjs'
-import { query, queryOne, scalar, execute, pragmas, writeTx } from '../db.mjs'
+import { query as dbQuery, queryOne, scalar, execute, pragmas, writeTx } from '../db.mjs'
 import { requireAdmin, scopeSql } from '../auth.mjs'
 
 export const router = createRouter()
@@ -148,20 +148,20 @@ router.get('/search', async ctx => {
   if (useFts) {
     const match = '"' + kw.replaceAll('"', '""') + '"'
     const [condL, paramsL] = scopeSql(user, 'l.owner_id', 'l.team_id')
-    out.leads = query(
+    out.leads = dbQuery(
       ctx.db,
       `SELECT l.id,l.code,l.name,l.phone FROM lead_fts f JOIN lead l ON l.id = f.rowid
        WHERE lead_fts MATCH ? ${condL ? 'AND ' + condL : ''} LIMIT ?`,
       [match, ...paramsL, limit],
     )
     const [condC, paramsC] = scopeSql(user, 'c.owner_id', 'c.team_id')
-    out.customers = query(
+    out.customers = dbQuery(
       ctx.db,
       `SELECT c.id,c.code,c.name FROM customer_fts f JOIN customer c ON c.id = f.rowid
        WHERE customer_fts MATCH ? ${condC ? 'AND ' + condC : ''} LIMIT ?`,
       [match, ...paramsC, limit],
     )
-    out.follows = query(
+    out.follows = dbQuery(
       ctx.db,
       `SELECT fu.id,fu.obj_type,fu.obj_id,fu.content,fu.follow_at FROM follow_fts f
        JOIN follow_up fu ON fu.id = f.rowid WHERE follow_fts MATCH ? LIMIT ?`,
@@ -170,13 +170,13 @@ router.get('/search', async ctx => {
   } else {
     const like = `%${kw}%`
     const [condL, paramsL] = scopeSql(user, 'l.owner_id', 'l.team_id')
-    out.leads = query(
+    out.leads = dbQuery(
       ctx.db,
       `SELECT id,code,name,phone FROM lead WHERE (name LIKE ? OR phone LIKE ?) ${condL ? 'AND ' + condL : ''} LIMIT ?`,
       [like, like, ...paramsL, limit],
     )
     const [condC, paramsC] = scopeSql(user, 'c.owner_id', 'c.team_id')
-    out.customers = query(
+    out.customers = dbQuery(
       ctx.db,
       `SELECT id,code,name FROM customer WHERE name LIKE ? ${condC ? 'AND ' + condC : ''} LIMIT ?`,
       [like, ...paramsC, limit],
@@ -201,7 +201,7 @@ router.get('/settings/selftest', async ctx => {
   const pr = pragmas(ctx.db)
   add('pragma-baseline', pr.journal_mode === 'wal' && String(pr.foreign_keys) === '1', pr)
 
-  const have = new Set(query(ctx.db, "SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name))
+  const have = new Set(dbQuery(ctx.db, "SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name))
   const missing = EXPECTED_TABLES.filter(t => !have.has(t))
   add('tables-complete', missing.length === 0, { missing, count: have.size })
 
@@ -224,7 +224,7 @@ router.get('/settings/selftest', async ctx => {
   const phone = '00000000000'
   const probeCode = nextCode(ctx.db, 'lead')
   execute(ctx.db, 'INSERT INTO lead(code,name,phone,source,status) VALUES (?,?,?,?,?)', [probeCode, '自检探针·三合测试', phone, '自检', '待跟进'])
-  const hit = query(ctx.db, 'SELECT rowid FROM lead_fts WHERE lead_fts MATCH ?', ['"三合测试"'])
+  const hit = dbQuery(ctx.db, 'SELECT rowid FROM lead_fts WHERE lead_fts MATCH ?', ['"三合测试"'])
   execute(ctx.db, 'DELETE FROM lead WHERE phone = ?', [phone])
   const after = scalar(ctx.db, 'SELECT COUNT(*) FROM lead', [], 0) || 0
   add('fts5-chinese-trigram', hit.length === 1 && before === after, { hits: hit.length, rowsBefore: before, rowsAfter: after })

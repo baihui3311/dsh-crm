@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-28
+
+### Added
+
+- 合同手动追加回款分期（`POST /p2/plans`）：期名/金额/到期日必填，分期合计超合同金额时报错并提示剩余可分额度；回款计划页新增「＋新增收款」弹窗，中英双语
+
+### Fixed
+
+- 12 个路由文件中 URL 查询参数 `ctx.query` 与数据层 `query()` 函数的命名遮蔽，统一改为 `query as dbQuery` 导入，消除相关接口运行期 TypeError 隐患
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

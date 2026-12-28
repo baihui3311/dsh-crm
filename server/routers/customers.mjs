@@ -3,7 +3,7 @@
 
 import { createRouter } from '../router.mjs'
 import { ApiError, ok, paging, audit, now, today } from '../common.mjs'
-import { query, queryOne, scalar, execute, writeTx } from '../db.mjs'
+import { query as dbQuery, queryOne, scalar, execute, writeTx } from '../db.mjs'
 import { scopeSql } from '../auth.mjs'
 
 export const router = createRouter()
@@ -130,7 +130,7 @@ router.get('/customers', async ctx => {
   const clause = where.join(' AND ')
   const [page, size] = paging({ page: ctx.query.page ?? 1, size: ctx.query.size ?? 20 })
   const total = scalar(ctx.db, `SELECT COUNT(*) FROM customer WHERE ${clause}`, params, 0) || 0
-  const rows = query(
+  const rows = dbQuery(
     ctx.db,
     `SELECT c.*,
         (SELECT COUNT(*) FROM opportunity o WHERE o.customer_id = c.id AND o.stage NOT IN ('已赢单','已输单')) AS openOpps,
@@ -140,12 +140,12 @@ router.get('/customers', async ctx => {
         FROM customer c WHERE ${clause} ORDER BY c.updated_at DESC LIMIT ? OFFSET ?`,
     [...params, size, (page - 1) * size],
   )
-  const users = Object.fromEntries(query(ctx.db, 'SELECT id,name FROM sys_user').map(r => [r.id, r.name]))
+  const users = Object.fromEntries(dbQuery(ctx.db, 'SELECT id,name FROM sys_user').map(r => [r.id, r.name]))
   for (const r of rows) {
     r.ownerName = users[r.owner_id] || '—'
   }
   const facets = Object.fromEntries(
-    query(ctx.db, `SELECT status, COUNT(*) n FROM customer WHERE ${clause} GROUP BY status`, params).map(r => [r.status, r.n]),
+    dbQuery(ctx.db, `SELECT status, COUNT(*) n FROM customer WHERE ${clause} GROUP BY status`, params).map(r => [r.status, r.n]),
   )
   return ok({ rows, total, page, size, facets, scope: user.scope })
 })
@@ -157,7 +157,7 @@ router.post('/customers', async ctx => {
   if (!name) throw new ApiError('客户名称必填')
   const hit = queryOne(ctx.db, 'SELECT code,name FROM customer WHERE name = ?', [name])
   if (hit) throw new ApiError(`同名客户已存在：${hit.code} ${hit.name}`, { code: 409, http: 409 })
-  const near = query(ctx.db, 'SELECT code,name FROM customer').filter(r => similar(name, r.name))
+  const near = dbQuery(ctx.db, 'SELECT code,name FROM customer').filter(r => similar(name, r.name))
   if (near.length && !body.allowDuplicate) {
     throw new ApiError(
       '疑似重复：' + near.slice(0, 3).map(r => `${r.code} ${r.name}`).join('、') + '（确认不同主体可继续）',
@@ -220,25 +220,25 @@ router.get('/customers/:cid', async ctx => {
   const cid = Number(ctx.params.cid)
   const user = ctx.user
   const row = checkCustomer(ctx.db, user, cid)
-  const contacts = query(ctx.db, 'SELECT * FROM contact WHERE customer_id = ? ORDER BY is_primary DESC, id', [cid])
-  const opps = query(
+  const contacts = dbQuery(ctx.db, 'SELECT * FROM contact WHERE customer_id = ? ORDER BY is_primary DESC, id', [cid])
+  const opps = dbQuery(
     ctx.db,
     'SELECT id,code,name,stage,amount_fen,expect_close_date,owner_id FROM opportunity WHERE customer_id = ? ORDER BY updated_at DESC',
     [cid],
   )
-  const contracts = query(
+  const contracts = dbQuery(
     ctx.db,
     `SELECT k.id,k.code,k.project_name,k.amount_fen,k.status,k.sign_date,k.deadline,
             (SELECT IFNULL(SUM(r.paid_amount_fen),0) FROM payment_record r JOIN payment_plan p ON p.id = r.plan_id WHERE p.contract_id = k.id) AS paid
        FROM contract k WHERE k.customer_id = ?`,
     [cid],
   )
-  const follows = query(
+  const follows = dbQuery(
     ctx.db,
     "SELECT * FROM follow_up WHERE (obj_type='customer' AND obj_id = ?) OR (obj_type='opportunity' AND obj_id IN (SELECT id FROM opportunity WHERE customer_id = ?)) ORDER BY follow_at DESC LIMIT 30",
     [cid, cid],
   )
-  const users = Object.fromEntries(query(ctx.db, 'SELECT id,name FROM sys_user').map(r => [r.id, r.name]))
+  const users = Object.fromEntries(dbQuery(ctx.db, 'SELECT id,name FROM sys_user').map(r => [r.id, r.name]))
   for (const o of opps) {
     o.ownerName = users[o.owner_id] || '—'
   }

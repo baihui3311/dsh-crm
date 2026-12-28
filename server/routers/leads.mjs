@@ -1,7 +1,7 @@
 // 线索域路由：列表 / 详情 / 新建 / 修改 / 跟进 / 转化 / 退回公海 / 批量导入。
 // 由 Python 版 server/routers/leads.py 忠实移植；业务逻辑、参数口径与错误文案保持一致。
 
-import { query, queryOne, scalar, writeTx, dbNow } from '../db.mjs'
+import { query as dbQuery, queryOne, scalar, writeTx, dbNow } from '../db.mjs'
 import { ApiError, ok, audit, paging, today, jdays } from '../common.mjs'
 import { scopeSql } from '../auth.mjs'
 import { nextCode, nextCodeOn } from '../codes.mjs'
@@ -36,7 +36,7 @@ function ownerOf(db, body, user) {
 // Python _shape：补 ownerName 与停留天数（原地修改行，语义一致）
 function shapeRows(db, rows) {
   const users = {}
-  for (const r of query(db, 'SELECT id,name FROM sys_user')) users[r.id] = r.name
+  for (const r of dbQuery(db, 'SELECT id,name FROM sys_user')) users[r.id] = r.name
   const now = today()
   for (const r of rows) {
     r.ownerName = users[r.owner_id] || '公海'
@@ -47,7 +47,8 @@ function shapeRows(db, rows) {
 }
 
 router.get('/leads', async ctx => {
-  const { user, db, query } = ctx
+  const { user, db } = ctx
+  const query = ctx.query
   const allowed = new Set(['created_at', 'updated_at', 'next_follow_date', 'name', 'code', 'status', 'last_follow_at'])
   const sort = query.sort ?? 'updated_at DESC'
   const ci = sort.indexOf(':')
@@ -83,7 +84,7 @@ router.get('/leads', async ctx => {
   const clause = where.join(' AND ')
   const [page, size] = paging(query)
   const total = scalar(db, `SELECT COUNT(*) FROM lead WHERE ${clause}`, params, 0) || 0
-  const rows = query(
+  const rows = dbQuery(
     db,
     `SELECT *, CAST(julianday(date('now','localtime')) - julianday(
        CASE WHEN status = '已入公海' THEN COALESCE(pool_in_at, created_at) ELSE COALESCE(last_follow_at, created_at) END
@@ -92,7 +93,7 @@ router.get('/leads', async ctx => {
     [...params, size, (page - 1) * size],
   )
   const facets = Object.fromEntries(
-    query(db, `SELECT status, COUNT(*) n FROM lead WHERE ${clause} GROUP BY status`, params).map(r => [r.status, r.n]),
+    dbQuery(db, `SELECT status, COUNT(*) n FROM lead WHERE ${clause} GROUP BY status`, params).map(r => [r.status, r.n]),
   )
   return ok({ rows: shapeRows(db, rows), total, page, size, facets, scope: user.scope })
 })
@@ -139,8 +140,8 @@ router.get('/leads/:lead_id', async ctx => {
   if (cond && !queryOne(db, `SELECT id FROM lead WHERE id = ? AND ${cond}`, [leadId, ...args])) {
     throw new ApiError('该线索不在你的数据范围内', { http: 403 })
   }
-  const follows = query(db, "SELECT * FROM follow_up WHERE obj_type='lead' AND obj_id = ? ORDER BY follow_at DESC", [leadId])
-  const flows = query(db, 'SELECT * FROM pool_flow WHERE lead_id = ? ORDER BY acted_at DESC', [leadId])
+  const follows = dbQuery(db, "SELECT * FROM follow_up WHERE obj_type='lead' AND obj_id = ? ORDER BY follow_at DESC", [leadId])
+  const flows = dbQuery(db, 'SELECT * FROM pool_flow WHERE lead_id = ? ORDER BY acted_at DESC', [leadId])
   const cust = row.converted_customer_id
     ? queryOne(db, 'SELECT id,code,name FROM customer WHERE id = ?', [row.converted_customer_id])
     : null

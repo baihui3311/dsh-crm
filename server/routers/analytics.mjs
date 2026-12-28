@@ -3,7 +3,7 @@
 
 import { createRouter } from '../router.mjs'
 import { ok } from '../common.mjs'
-import { query } from '../db.mjs'
+import { query as dbQuery } from '../db.mjs'
 import { scopeSql } from '../auth.mjs'
 
 export const router = createRouter()
@@ -28,15 +28,15 @@ router.get('/analytics', async ctx => {
   const [lw, la] = where(user)
   const months = Math.max(2, Math.min(12, ctx.query.months == null || ctx.query.months === '' ? 6 : intParam(ctx.query.months)))
 
-  const stages = query(ctx.db, 'SELECT name FROM opp_stage ORDER BY seq').map(r => r.name)
+  const stages = dbQuery(ctx.db, 'SELECT name FROM opp_stage ORDER BY seq').map(r => r.name)
   // 漏斗：按 stage_log 统计「到达过该阶段」的去重商机数（PRD 7.1），转化率 = 到达下一阶段 / 到达本阶段
   const ow2 = ow.replaceAll('owner_id', 'o.owner_id')
-  const cnt = query(
+  const cnt = dbQuery(
     ctx.db,
     `SELECT g.to_stage AS stage, COUNT(DISTINCT g.opportunity_id) AS n FROM stage_log g JOIN opportunity o ON o.id = g.opportunity_id WHERE 1=1${ow2} GROUP BY g.to_stage`,
     oa,
   )
-  const amt = query(
+  const amt = dbQuery(
     ctx.db,
     `SELECT t.to_stage AS stage, IFNULL(SUM(o.amount_fen),0) AS amount FROM
        (SELECT DISTINCT opportunity_id, to_stage FROM stage_log) t JOIN opportunity o ON o.id = t.opportunity_id
@@ -53,12 +53,12 @@ router.get('/analytics', async ctx => {
   }
   if (reached.length) reached[reached.length - 1].rate = null
 
-  const trend = query(
+  const trend = dbQuery(
     ctx.db,
     `SELECT strftime('%Y-%m', created_at) m, COUNT(*) n FROM lead WHERE 1=1${lw} GROUP BY m ORDER BY m DESC LIMIT ?`,
     [...la, months],
   )
-  const wins = query(
+  const wins = dbQuery(
     ctx.db,
     `SELECT strftime('%Y-%m', updated_at) m, COUNT(*) n, IFNULL(SUM(COALESCE(win_amount_fen, amount_fen)),0) amount
      FROM opportunity WHERE stage='已赢单'${ow} GROUP BY m ORDER BY m DESC LIMIT ?`,
@@ -69,7 +69,7 @@ router.get('/analytics', async ctx => {
   const wmap = Object.fromEntries(wins.map(w => [w.m, w]))
   const series = monthsAxis.map(m => ({ month: m, leads: tmap[m] ?? 0, won: wmap[m]?.n ?? 0, wonAmount: wmap[m]?.amount ?? 0 }))
 
-  const owners = query(
+  const owners = dbQuery(
     ctx.db,
     `SELECT u.id, u.name,
             COUNT(o.id) opps,

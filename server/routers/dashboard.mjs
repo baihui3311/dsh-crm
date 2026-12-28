@@ -3,7 +3,7 @@
 
 import { createRouter } from '../router.mjs'
 import { ok } from '../common.mjs'
-import { query, scalar } from '../db.mjs'
+import { query as dbQuery, scalar } from '../db.mjs'
 import { scopeSql } from '../auth.mjs'
 
 export const router = createRouter()
@@ -32,7 +32,7 @@ router.get('/dashboard', async ctx => {
   const winRate = wins + loss ? round1((wins * 100) / (wins + loss)) : 0
   const wonAmount = scalar(ctx.db, `SELECT IFNULL(SUM(COALESCE(win_amount_fen, amount_fen)),0) FROM opportunity WHERE stage='已赢单'${ow}`, oa, 0)
 
-  const overdue = query(
+  const overdue = dbQuery(
     ctx.db,
     `SELECT p.code,p.due_date,p.plan_amount_fen,k.code AS contract,c.name AS customer,
             CAST(julianday(date('now','localtime')) - julianday(p.due_date) AS INTEGER) AS days
@@ -41,19 +41,19 @@ router.get('/dashboard', async ctx => {
      ORDER BY p.due_date`,
     ca,
   )
-  const unsigned = query(
+  const unsigned = dbQuery(
     ctx.db,
     `SELECT code,project_name,amount_fen,customer_id FROM contract WHERE status='待签署'${cw}`,
     ca,
   )
-  const todos = query(ctx.db, 'SELECT * FROM todo WHERE done=0 AND (owner_id = ? OR owner_id IS NULL) ORDER BY due_at', [user.id])
+  const todos = dbQuery(ctx.db, 'SELECT * FROM todo WHERE done=0 AND (owner_id = ? OR owner_id IS NULL) ORDER BY due_at', [user.id])
 
-  const funnel = query(
+  const funnel = dbQuery(
     ctx.db,
     `SELECT stage, COUNT(*) n, IFNULL(SUM(amount_fen),0) amount FROM opportunity WHERE 1=1${ow} GROUP BY stage`,
     oa,
   )
-  const stageOrder = query(ctx.db, 'SELECT name FROM opp_stage ORDER BY seq').map(r => r.name)
+  const stageOrder = dbQuery(ctx.db, 'SELECT name FROM opp_stage ORDER BY seq').map(r => r.name)
   const byStage = Object.fromEntries(funnel.map(f => [f.stage, f]))
   const funnelRows = stageOrder.map(s => ({ stage: s, n: byStage[s]?.n ?? 0, amount: byStage[s]?.amount ?? 0 }))
 

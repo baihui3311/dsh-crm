@@ -2,7 +2,7 @@
 
 import { createRouter } from '../router.mjs'
 import { ApiError, audit, now, ok, paging, toFen, toWan, today } from '../common.mjs'
-import { execute, query, queryOne, scalar, writeTx } from '../db.mjs'
+import { execute, query as dbQuery, queryOne, scalar, writeTx } from '../db.mjs'
 import { scopeSql } from '../auth.mjs'
 import { nextCode } from '../codes.mjs'
 
@@ -13,11 +13,11 @@ const LOSS_REASONS = ['价格', '产品', '交期', '竞对', '其他']
 // 原版 opps.py 内置 now()（datetime.now → 'YYYY-MM-DD HH:MM:SS'），与 common.now() 同语义，直接复用。
 
 function stageNames(db) {
-  return query(db, 'SELECT name FROM opp_stage WHERE enabled = 1 ORDER BY seq').map(r => r.name)
+  return dbQuery(db, 'SELECT name FROM opp_stage WHERE enabled = 1 ORDER BY seq').map(r => r.name)
 }
 
 function terminalNames(db) {
-  return new Set(query(db, 'SELECT name FROM opp_stage WHERE terminal = 1').map(r => r.name))
+  return new Set(dbQuery(db, 'SELECT name FROM opp_stage WHERE terminal = 1').map(r => r.name))
 }
 
 function _check(db, user, oid) {
@@ -57,7 +57,7 @@ router.get('/opps', async ctx => {
   const clause = where.join(' AND ')
   // 原版 size 默认 50（FastAPI Query 默认值），paging 缺省是 20，这里显式保住 50
   const [page, size] = paging({ ...ctx.query, size: ctx.query.size ?? 50 })
-  const rows = query(ctx.db,
+  const rows = dbQuery(ctx.db,
     `SELECT o.*, c.name AS customer_name,
             CAST(julianday(date('now','localtime')) - julianday(o.stage_since) AS INTEGER) AS stayDays,
             EXISTS(SELECT 1 FROM contract k WHERE k.opportunity_id = o.id) AS hasContract
@@ -65,11 +65,11 @@ router.get('/opps', async ctx => {
      WHERE ${clause} ORDER BY o.amount_fen DESC LIMIT ? OFFSET ?`,
     [...params, size, (page - 1) * size])
   const total = scalar(ctx.db, `SELECT COUNT(*) FROM opportunity WHERE ${clause}`, params, 0) || 0
-  const users = Object.fromEntries(query(ctx.db, 'SELECT id,name FROM sys_user').map(r => [r.id, r.name]))
+  const users = Object.fromEntries(dbQuery(ctx.db, 'SELECT id,name FROM sys_user').map(r => [r.id, r.name]))
   for (const r of rows) {
     r.ownerName = users[r.owner_id] || '—'
   }
-  const facets = query(ctx.db, `SELECT stage, COUNT(*) n, IFNULL(SUM(amount_fen),0) amount FROM opportunity WHERE ${clause} GROUP BY stage`, params)
+  const facets = dbQuery(ctx.db, `SELECT stage, COUNT(*) n, IFNULL(SUM(amount_fen),0) amount FROM opportunity WHERE ${clause} GROUP BY stage`, params)
   const order = stageNames(ctx.db)
   const fmap = Object.fromEntries(facets.map(f => [f.stage, f]))
   const board = order.map(s => ({ stage: s, n: fmap[s]?.n ?? 0, amount: fmap[s]?.amount ?? 0 }))
@@ -84,10 +84,10 @@ router.get('/opps/:oid', async ctx => {
   const oid = Number(ctx.params.oid)
   const row = _check(ctx.db, user, oid)
   const cust = queryOne(ctx.db, 'SELECT id,code,name,industry FROM customer WHERE id = ?', [row.customer_id])
-  const logs = query(ctx.db, 'SELECT * FROM stage_log WHERE opportunity_id = ? ORDER BY changed_at DESC, id DESC', [oid])
-  const follows = query(ctx.db, "SELECT * FROM follow_up WHERE obj_type='opportunity' AND obj_id = ? ORDER BY follow_at DESC", [oid])
-  const contracts = query(ctx.db, 'SELECT id,code,project_name,amount_fen,status FROM contract WHERE opportunity_id = ?', [oid])
-  const names = Object.fromEntries(query(ctx.db, 'SELECT id,name FROM sys_user').map(r => [r.id, r.name]))
+  const logs = dbQuery(ctx.db, 'SELECT * FROM stage_log WHERE opportunity_id = ? ORDER BY changed_at DESC, id DESC', [oid])
+  const follows = dbQuery(ctx.db, "SELECT * FROM follow_up WHERE obj_type='opportunity' AND obj_id = ? ORDER BY follow_at DESC", [oid])
+  const contracts = dbQuery(ctx.db, 'SELECT id,code,project_name,amount_fen,status FROM contract WHERE opportunity_id = ?', [oid])
+  const names = Object.fromEntries(dbQuery(ctx.db, 'SELECT id,name FROM sys_user').map(r => [r.id, r.name]))
   for (const l of logs) {
     l.operatorName = names[l.operator_id] || '系统'
   }

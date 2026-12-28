@@ -8,7 +8,7 @@
 
 import { createRouter } from '../router.mjs'
 import { ApiError, ok } from '../common.mjs'
-import { query, queryOne } from '../db.mjs'
+import { query as dbQuery, queryOne } from '../db.mjs'
 import { verifyPassword, issueSession, publicUser, requireAdmin, setPassword, auditLogin } from '../auth.mjs'
 
 export const router = createRouter()
@@ -65,7 +65,7 @@ router.post('/auth/password', async ctx => {
 router.get('/auth/users', async ctx => {
   const user = ctx.user
   requireAdmin(user)
-  const rows = query(
+  const rows = dbQuery(
     ctx.db,
     `SELECT u.id,u.account,u.name,u.role,u.team_id,u.active,u.must_change,t.name AS team_name,t.region
      FROM sys_user u LEFT JOIN sys_team t ON t.id = u.team_id ORDER BY u.id`,

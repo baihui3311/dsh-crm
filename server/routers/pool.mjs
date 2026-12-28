@@ -1,7 +1,7 @@
 // 公海池：认领、分配、回收扫描（PRD 5.3 / 7.3）。
 // 由 Python 版 server/routers/pool.py 忠实移植；业务逻辑、参数口径与错误文案保持一致。
 
-import { query, queryOne, scalar, writeTx, getDefaultDb, dbNow } from '../db.mjs'
+import { query as dbQuery, queryOne, scalar, writeTx, getDefaultDb, dbNow } from '../db.mjs'
 import { ApiError, ok, audit, today } from '../common.mjs'
 import { requireAdmin } from '../auth.mjs'
 import { nextCodeOn } from '../codes.mjs'
@@ -28,7 +28,8 @@ function holding(db, userId) {
 }
 
 router.get('/pool', async ctx => {
-  const { user, db, query } = ctx
+  const { user, db } = ctx
+  const query = ctx.query
   const where = ['owner_id IS NULL']
   const params = []
   if (query.kw) {
@@ -46,7 +47,7 @@ router.get('/pool', async ctx => {
   let size = Number.parseInt(query.size ?? '20', 10)
   if (!Number.isFinite(size)) size = 20
   const offset = (Math.max(1, page) - 1) * size
-  const rows = query(
+  const rows = dbQuery(
     db,
     `SELECT *, CAST(julianday(date('now','localtime')) - julianday(COALESCE(pool_in_at, created_at)) AS INTEGER) AS poolDays FROM lead WHERE ${clause} ORDER BY pool_in_at DESC LIMIT ? OFFSET ?`,
     [...params, size, offset],
@@ -66,7 +67,7 @@ router.get('/pool', async ctx => {
         [],
         0,
       ) || 0,
-      byReason: query(db, "SELECT COALESCE(pool_reason,'未记录') AS reason, COUNT(*) AS n FROM lead WHERE owner_id IS NULL GROUP BY pool_reason ORDER BY n DESC"),
+      byReason: dbQuery(db, "SELECT COALESCE(pool_reason,'未记录') AS reason, COUNT(*) AS n FROM lead WHERE owner_id IS NULL GROUP BY pool_reason ORDER BY n DESC"),
     },
   })
 })
@@ -81,7 +82,7 @@ router.post('/pool/claim', async ctx => {
   const ts = dbNow()
   const claimed = writeTx(db, c => {
     const held = Number(scalar(c, 'SELECT COUNT(*) FROM lead WHERE owner_id = ?', [user.id], 0))
-    const rows = query(c, `SELECT id,code,name FROM lead WHERE id IN (${ids.map(() => '?').join(',')}) AND owner_id IS NULL`, ids)
+    const rows = dbQuery(c, `SELECT id,code,name FROM lead WHERE id IN (${ids.map(() => '?').join(',')}) AND owner_id IS NULL`, ids)
     if (rows.length !== ids.length) {
       throw new ApiError('部分线索已被他人认领，请刷新后重试', { code: 409, http: 409 })
     }
@@ -113,7 +114,7 @@ router.post('/pool/assign', async ctx => {
   const protect = String(scalar(db, "SELECT value FROM sys_param WHERE key='protect_days'", [], '7') || '7')
   const until = plusDays(Number(protect))
   const assigned = writeTx(db, c => {
-    const rows = query(c, `SELECT id,code,owner_id FROM lead WHERE id IN (${ids.map(() => '?').join(',')})`, ids)
+    const rows = dbQuery(c, `SELECT id,code,owner_id FROM lead WHERE id IN (${ids.map(() => '?').join(',')})`, ids)
     for (const r of rows) {
       c.prepare("UPDATE lead SET owner_id=?, team_id=?, status='跟进中', protect_until=?, pool_in_at=NULL, pool_reason=NULL, updated_at=?, row_version = row_version + 1 WHERE id = ?")
         .run(to, target.team_id, until, ts, r.id)
@@ -133,7 +134,7 @@ export function recycleScan() {
   const days = Number(scalar(db, "SELECT value FROM sys_param WHERE key='recycle_days'", [], '14') || 14)
   const ts = dbNow()
   return writeTx(db, c => {
-    const rows = query(
+    const rows = dbQuery(
       c,
       `SELECT id,code,name,owner_id FROM lead
        WHERE owner_id IS NOT NULL AND status IN ('待跟进','跟进中')
@@ -162,7 +163,7 @@ router.post('/pool/recycle', async ctx => {
   const { user, db } = ctx
   requireAdmin(user)
   const days = Number(scalar(db, "SELECT value FROM sys_param WHERE key='recycle_days'", [], '14') || 14)
-  const rows = query(
+  const rows = dbQuery(
     db,
     `SELECT id,code,name FROM lead WHERE owner_id IS NOT NULL AND status IN ('待跟进','跟进中')
      AND COALESCE(next_follow_date, date(last_follow_at,'+' || ? || ' days')) < date('now','localtime')
