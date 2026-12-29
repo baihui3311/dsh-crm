@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.5] - 2026-12-29
+
+### Added
+
+- AI 工作台（原「AI 助手」改名）：未配置模型 Key 时升级为「内置智能应答」——按问题意图（逾期/回款/合同/订单/发货/商机/待办/跟进/公海/客户/线索）在当前用户数据权限范围内检索真实业务数据生成中文回答，并标注数据范围
+- AI 回答附带快捷操作按钮：新建线索/客户/商机、导入线索、去公海池/工作台/数据分析，点击直达对应页面或弹窗
+- 左下角用户名与 Harness 登录身份对齐（读取宿主 `deepseekAccount` 平台资料名注入显示层，未登录时保持库内用户名）
+
+### Fixed
+
+- AI 聊天请求改用 `__M10_CRM_API_BASE__` 相对基准路径，修复宿主反向代理场景下的接口 404
+
+### Notes
+
+- 0.2.0–0.2.4 为内部迭代版本号，未发布 npm；本版为 0.1.2 之后首个公开发布
+- 附两处临时诊断（后续版本移除）：`GET /p2/dsh-debug`（账号资料拉取状态观察）与 apply 执行审计探针
+
 ## [0.1.2] - 2026-12-28
 
 ### Added

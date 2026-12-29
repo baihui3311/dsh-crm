@@ -113,3 +113,13 @@
 - **新增**：合同「手动追加回款分期」——`POST /p2/plans`（期名/金额/到期日必填，金额>0，分期合计不得超合同金额，超额报错并提示剩余可分额度）；前端回款计划页「＋新增收款」弹窗（合同选择器 + 默认到期日 today+30），双语词条补充（新增分期/新增收款/如：预付款）。
 - **修复**：12 个路由文件中 `ctx.query`（URL 查询参数）与 db 层 `query()` 函数的命名遮蔽——统一改为 `query as dbQuery` 导入；此前部分接口存在运行期 TypeError 隐患（解构 `const { user, db, query } = ctx` 拿到的是 querystring 对象而非函数）。
 - 验证：`node --check` 14 个变更文件全绿；selfcheck 通过。
+
+### 2026-12-29 · v0.2.5 变更明细
+
+- **新增·AI 工作台**：`ai.mjs` 内置智能应答引擎（SMART_INTENTS 11 类意图 + SMART_SPECS 业务表映射 + scopeSql 权限过滤），`localAnswer` 优先走 smart 检索真实业务数据生成回答（带数据范围声明）；导航「AI 助手」改名「AI 工作台」且入口收敛至左上角 logo；AI 回答附快捷动作 chips（`runAiAction` 直达页面/弹窗：新建线索/客户/商机、导入、公海、工作台、分析）。
+- **新增·身份对齐**：`index.js` 桥接宿主 `deepseekAccount.getProfile`（最多 5 次×3s 延迟重试），平台资料名注入 `engine.setDshName` → `auth/me` 显示层；`engine.mjs` 增加 dshUserName/dshProfileRaw 状态与存取方法。
+- **修复**：前端 ai/chat 请求基准路径改 `__M10_CRM_API_BASE__ ?? "api"`（宿主反代 404）；输入框自动聚焦。
+- **临时诊断（下版移除）**：`GET /p2/dsh-debug`（观察账号资料拉取）、apply 执行审计探针（dsh-apply）。
+- **文档**：开发机同步源码时 CHANGELOG/PROGRESS 被旧副本覆盖，本次恢复 0.1.2 记录并补 0.2.5；i18n 补 3 个动作词条英文（去公海池/去工作台/去数据分析）。
+- 验证：`node --check` 5 个变更文件全绿；selfcheck 20/20 通过。
+- 版本备注：0.2.0–0.2.4 为开发机内部迭代号，未发布 npm。

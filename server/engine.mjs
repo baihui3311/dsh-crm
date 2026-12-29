@@ -44,6 +44,8 @@ export function createEngine(config = {}) {
   const db = openDb(dbPath)
   const ran = initDb(db, { withSeed: config.withSeed !== false })
   setDefaultDb(db)
+  let dshUserName = null
+  let dshProfileRaw = null
 
   const scheduler = createScheduler(db)
   scheduler.start()
@@ -57,9 +59,14 @@ export function createEngine(config = {}) {
     method: 'GET', segs: ['health'], handler: () =>
       ok({ version: engine.version, db: { path: dbPath, exists: true, pragmas: pragmas(db) } }),
   })
-  table.push({
-    method: 'GET', segs: ['ping'], handler: () => ok({ pong: true, at: new Date().toISOString() }),
-  })
+    table.push({
+      method: 'GET', segs: ['ping'], handler: () => ok({ pong: true, at: new Date().toISOString() }),
+    })
+    // 临时诊断：观察 DSH 账号资料拉取状态（验证后移除）
+    table.push({
+      method: 'GET', segs: ['p2', 'dsh-debug'], handler: () =>
+        ok({ dshUserName, dshProfileRaw: dshProfileRaw ?? null }),
+    })
 
   const engine = {
     version: config.version ?? '0.1.0',
@@ -68,6 +75,19 @@ export function createEngine(config = {}) {
     db,
     scheduler,
     migrated: ran,
+
+    setDshName(name) {
+      if (name) dshUserName = String(name)
+    },
+    dshName() {
+      return dshUserName
+    },
+    setDshProfile(raw) {
+      dshProfileRaw = raw
+    },
+    dshProfile() {
+      return dshProfileRaw
+    },
 
     close() {
       try { scheduler.stop() } catch { /* 已停止 */ }
@@ -87,6 +107,7 @@ export function createEngine(config = {}) {
       let user
       try {
         user = currentUser(db)
+        if (dshUserName) user = { ...user, name: dshUserName }
       } catch (e) {
         return { status: e?.http ?? 401, json: { code: e?.code ?? 401, msg: e?.msg ?? String(e), data: null } }
       }

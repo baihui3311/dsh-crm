@@ -309,8 +309,10 @@ async function* streamLLM(db, messages) {
 // Python round(x, 1) 的 JS 等价（本库统一 Math.round 口径，见 common.mjs toWan）
 const round1 = v => Math.round(v * 10) / 10
 
-function localAnswer(user, question, facts) {
+function localAnswer(db, user, question, facts) {
   // 未配置模型 Key 时的规则应答：只说库里真有的东西。
+  const smart = smartLocalAnswer(db, user, question)
+  if (smart) return smart
   const scopeCn = { ALL: '全部', TEAM: '本团队', SELF: '仅本人' }[user.scope] ?? user.scope
   const lines = [`当前数据范围：${scopeCn}（未配置模型 Key，以下为系统内置规则应答）。`]
   if (facts.overdue.length) {
@@ -337,9 +339,174 @@ function localAnswer(user, question, facts) {
   return lines.join('\n')
 }
 
+
+// ---------- 内置智能应答：按问题检索业务数据（scope 过滤） ----------
+
+
+const SMART_INTENTS = [
+  [['逾期', '催收', '到期未回'], 'overdue'],
+  [['回款', '收款', '核销'], 'payment'],
+  [['合同'], 'contract'],
+  [['订单'], 'order'],
+  [['发货', '物流'], 'shipment'],
+  [['商机', '项目', '机会'], 'opp'],
+  [['待办', '任务'], 'todo'],
+  [['跟进记录'], 'follow'],
+  [['公海', '认领'], 'pool'],
+  [['客户'], 'customer'],
+  [['线索'], 'lead'],
+]
+
+const SMART_STATUS = {
+  lead: ['status', ['待跟进', '跟进中', '已转化', '无效', '已入公海']],
+  customer: ['status', ['合作中', '培育', '流失']],
+  opp: ['stage', ['初步接触', '需求确认', '方案报价', '谈判审核', '已赢单', '已输单']],
+  contract: ['status', ['待签署', '履行中', '已回清']],
+  order: ['status', ['待发货', '部分发货', '已发货', '已签收']],
+  shipment: ['status', ['已发货', '已签收']],
+  payment: ['status', ['未回款', '已回款']],
+}
+
+const SMART_SPECS = {
+  lead: { table: 'lead', label: '线索', name: 'name', code: 'code', date: 'created_at', owner: 'owner_id', team: 'team_id' },
+  pool: { table: 'lead', label: '公海线索', name: 'name', code: 'code', date: 'pool_in_at', owner: 'owner_id', team: 'team_id', extra: 'owner_id IS NULL' },
+  customer: { table: 'customer', label: '客户', name: 'name', code: 'code', date: 'created_at', owner: 'owner_id', team: 'team_id' },
+  opp: { table: 'opportunity', label: '商机', name: 'name', code: 'code', date: 'expect_close_date', owner: 'owner_id', team: 'team_id', amount: 'amount_fen' },
+  contract: { table: 'contract', label: '合同', name: 'project_name', code: 'code', date: 'sign_date', owner: 'owner_id', team: 'team_id', amount: 'amount_fen' },
+  order: { table: 'sales_order', label: '订单', name: 'code', code: 'code', date: 'created_at', owner: 'owner_id', team: null, amount: 'amount_fen' },
+  shipment: { table: 'shipment', label: '发货单', name: 'code', code: 'code', date: 'created_at', owner: 'operator_id', team: null },
+  payment: { table: 'payment_plan', label: '回款分期', name: 'period_name', code: 'code', date: 'due_date', owner: '(SELECT k.owner_id FROM contract k WHERE k.id = payment_plan.contract_id)', team: null, amount: 'plan_amount_fen' },
+  todo: { table: 'todo', label: '待办', name: 'title', code: null, date: 'due_at', owner: 'owner_id', team: null, extra: 'done = 0' },
+  follow: { table: 'follow_up', label: '跟进记录', name: 'content', code: null, date: 'follow_at', owner: 'operator_id', team: null },
+}
+
+function smartIntent(question) {
+  let best = null
+  let bestLen = 0
+  for (const [keys, key] of SMART_INTENTS) {
+    for (const k of keys) {
+      if (question.includes(k) && k.length > bestLen) {
+        best = key
+        bestLen = k.length
+      }
+    }
+  }
+  return best
+}
+
+function smartStatusWord(intent, question) {
+  const def = SMART_STATUS[intent]
+  if (!def) return null
+  const [col, words] = def
+  for (const w of words) {
+    if (question.includes(w)) return [col, w]
+  }
+  return null
+}
+
+function smartOverdue(db, user) {
+  const [cond, args] = scopeSql(user, 'k.owner_id', 'k.team_id')
+  const where = ["p.due_date < date('now','localtime')", "p.status <> '已回款'"]
+  const params = []
+  if (cond) {
+    where.push(cond.replaceAll('owner_id', 'k.owner_id').replaceAll('team_id', 'k.team_id'))
+    params.push(...args)
+  }
+  const clause = 'WHERE ' + where.join(' AND ')
+  const rows = dbQuery(db, `SELECT p.code,p.period_name,p.due_date,p.plan_amount_fen,k.code AS contract_code,c.name AS customer
+    FROM payment_plan p JOIN contract k ON k.id = p.contract_id JOIN customer c ON c.id = k.customer_id
+    ${clause} ORDER BY p.due_date LIMIT 5`, params)
+  const total = scalar(db, `SELECT COUNT(*) FROM payment_plan p JOIN contract k ON k.id = p.contract_id ${clause}`, params, 0) || 0
+  const scopeCn = { ALL: '全部', TEAM: '本团队', SELF: '仅本人' }[user.scope] ?? user.scope
+  if (!total) return `逾期回款：0 笔（没有到期未回款的分期）。\n数据范围：${scopeCn}`
+  const lines = [`逾期回款共 ${total} 笔，最久逾期：`]
+  for (const r of rows) {
+    lines.push(`· ${r.code} ${r.customer} ${r.period_name} 到期 ${r.due_date} 计划 ${round1((r.plan_amount_fen || 0) / 100 / 10000)} 万（合同 ${r.contract_code}）`)
+  }
+  lines.push(`数据范围：${scopeCn}`)
+  return lines.join('\n')
+}
+
+function smartLocalAnswer(db, user, question) {
+  const intent = smartIntent(question)
+  if (!intent) return null
+  try {
+    if (intent === 'overdue') return smartOverdue(db, user)
+    const spec = SMART_SPECS[intent]
+    let statusCol = null
+    let status = null
+    const hit = smartStatusWord(intent, question)
+    if (hit) {
+      statusCol = hit[0]
+      status = hit[1]
+    }
+    const [cond, args] = scopeSql(user, spec.owner, spec.team)
+    const where = cond ? [cond] : []
+    const params = [...args]
+    if (spec.extra) where.push(spec.extra)
+    if (status && statusCol) {
+      where.push(`${statusCol} = ?`)
+      params.push(status)
+    }
+    const clause = where.length ? 'WHERE ' + where.join(' AND ') : ''
+    const total = scalar(db, `SELECT COUNT(*) FROM ${spec.table} ${clause}`, params, 0) || 0
+    let amount = null
+    if (spec.amount) {
+      amount = scalar(db, `SELECT IFNULL(SUM(${spec.amount}),0) FROM ${spec.table} ${clause}`, params, 0) || 0
+    }
+    const scopeCn = { ALL: '全部', TEAM: '本团队', SELF: '仅本人' }[user.scope] ?? user.scope
+    const head = `${spec.label}${status ? `（${status}）` : ''}共 ${total} 条`
+    const lines = [amount !== null ? `${head} · 金额合计 ${round1(amount / 100 / 10000)} 万` : head]
+    if (statusCol && total) {
+      const dist = dbQuery(db, `SELECT ${statusCol} AS s, COUNT(*) AS n FROM ${spec.table} ${clause} GROUP BY ${statusCol}`, params)
+      if (dist.length) lines.push('状态分布：' + dist.map(r => `${r.s} ${r.n}`).join('、'))
+    }
+    if (total && !question.includes('多少') && !question.includes('几') && !question.includes('统计')) {
+      const rows = dbQuery(db, `SELECT * FROM ${spec.table} ${clause} ORDER BY id DESC LIMIT 5`, params)
+      lines.push(`最近 ${rows.length} 条：`)
+      for (const r of rows) {
+        const nm = r[spec.name] || ''
+        const code = (spec.code ? r[spec.code] : '') || ''
+        const bits = []
+        if (statusCol) bits.push(r[statusCol] || '')
+        if (spec.amount) bits.push(`${round1((r[spec.amount] || 0) / 100 / 10000)} 万`)
+        bits.push(r[spec.date] || '')
+        lines.push(`· ${code} ${nm}（${bits.filter(Boolean).join('，')}）`)
+      }
+    }
+    lines.push(`数据范围：${scopeCn}。以上为系统内置应答，配置模型 Key 后可自然语言问答。`)
+    return lines.join('\n')
+  } catch {
+    return null
+  }
+}
+
 function autoTitle(question, reply) {
   // reply 在源版中即未使用，保留形参以对齐签名
   return String(question || '新对话').trim().replace(/\n/g, ' ').slice(0, 14)
+}
+
+
+const AI_ACTIONS = [
+  [['新建线索', '加线索', '录入线索'], '新建线索', 'openLeadCreate'],
+  [['新建客户', '加客户'], '新建客户', 'openCustCreate'],
+  [['新建商机', '加商机'], '新建商机', 'openOppCreate'],
+  [['导入线索', '批量导入'], '导入线索', 'openImport'],
+  [['公海', '认领'], '去公海池', 'go_pool'],
+  [['工作台', '指标'], '去工作台', 'go_dashboard'],
+  [['数据分析', '报表', '排行'], '去数据分析', 'go_analytics'],
+]
+
+function matchActions(question) {
+  const hits = []
+  const seen = new Set()
+  for (const [keys, label, act] of AI_ACTIONS) {
+    if (keys.some(k => question.includes(k)) && !seen.has(act)) {
+      hits.push({ label, act })
+      seen.add(act)
+    }
+  }
+  return hits.slice(0, 3)
 }
 
 // ---------- 接口 ----------
@@ -520,7 +687,7 @@ router.post('/ai/chat', async ctx => {
     }
   }
   if (!buf.length) {
-    let text = localAnswer(user, question, facts)
+    let text = localAnswer(ctx.db, user, question, facts)
     if (err) text = `（模型调用失败：${err}）\n` + text
     for (let i = 0; i < text.length; i += 48) {
       const chunk = text.slice(i, i + 48)
@@ -528,6 +695,7 @@ router.post('/ai/chat', async ctx => {
       parts.push(sse({ event: 'delta', text: chunk }))
     }
   }
+  const actions = view.configured ? [] : matchActions(question)
   const reply = buf.join('')
   const mid = execute(
     ctx.db,
@@ -542,7 +710,7 @@ router.post('/ai/chat', async ctx => {
   }
   execute(ctx.db, 'UPDATE ai_session SET msg_count = msg_count + 2, last_at = ? WHERE id = ?', [now(), sid])
   const added = extractMemories(ctx.db, user, sid, question, qid)
-  parts.push(sse({ event: 'done', messageId: mid, title, context: view, memoryAdded: added }))
+  parts.push(sse({ event: 'done', messageId: mid, title, context: view, memoryAdded: added, actions }))
 
   // 不包 ok 信封：响应契约的流形态等价对象
   return { status: 200, raw: parts.join(''), contentType: 'text/event-stream' }

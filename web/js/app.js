@@ -22,7 +22,7 @@ const MONEY = new Set(["amount_fen","plan_amount_fen","paid_amount_fen","win_amo
 /* 英文字典：中文原文即 key，缺失时回退中文。 */
 const I18N_EN = {
   "AI 记忆": "AI memory", "CSV 文本（表头含 客户名称、手机号）": "CSV text (headers: customer name, phone)", "停留天数": "Days in pool", "关联合同": "Contracts", "内置应答是未配置 Key 时的自动降级，无需手动选择": "Built-in replies are the automatic fallback without a key; nothing to choose", "决策链、竞争态势、历史合作等": "Decision chain, competitors, history…", "删除会话": "Delete chat", "可下推合同": "Push contract", "合作中": "Active", "培育": "Nurturing", "基本信息": "Basic", "姓名（左下角与业务记录里显示）": "Name (sidebar & records)", "客户状态": "Status", "导入线索": "Import leads", "将生成客户与主联系人，线索置为已转化并保留回溯。": "Creates a customer with a primary contact; the lead is marked converted and stays traceable.", "尚未配置 API Key": "No API key configured", "已下推合同": "Contract pushed", "已保存": "Saved", "已保存并写入用户环境变量": "Saved to user env vars", "已推进至": "Advanced to", "已赢单": "Won", "已退回公海": "Returned to pool", "当前只读": "Read-only", "成交金额（万）": "Won amount (10k)", "手机号": "Phone", "折扣": "Discount", "报价折扣 %（进入方案报价必填）": "Discount % (required at Proposal)", "掉入原因": "Pool reason", "掉入时间": "Pooled at", "接收人": "New owner", "推进说明": "Advance note", "收起菜单": "Collapse", "新增客户": "New customer", "新增阶段": "New stage", "新建商机": "New opportunity", "新建客户": "New customer", "新建线索": "New lead", "显示名已更新": "Display name updated", "期名": "Period", "模型接入": "Model access", "管道": "Pipeline", "线索处理": "Lead handling", "编辑客户": "Edit customer", "编辑线索": "Edit lead", "职务": "Job title", "行业 / 规模": "Industry / size", "设为主联系人": "Set as primary", "该会话的全部消息与摘要将一并删除。": "All messages and summaries of this chat will be deleted.", "负责人：": "Owner: ", "返回商机看板": "Back to board", "返回客户列表": "Back to customers", "金额（万）": "Amount (10k)", "阶段变更流水": "Stage history", "随负责人带出": "From owner", "默认公海 ▾": "Default pool ▾", "＋ 新增": "＋ Add", "＋ 新增跟进": "＋ Add follow-up", "＋ 添加联系人": "＋ Add contact", "＋ 记跟进": "＋ Follow up", "＋ 附件": "＋ Attach",
-  "AI 助手":"AI Assistant","首页 · 数据地图":"Home · Data map","首页":"Home","工作台":"Dashboard","客户管理":"Customers","公海池":"Lead pool","线索管理":"Leads","商机管理":"Opportunities","商机列表":"Opportunity list","合同管理":"Contracts","订单管理":"Orders","发货管理":"Shipments","回款管理":"Payments","数据分析":"Analytics","系统设置":"Settings","客户 360° 视图":"Customer 360°","商机详情":"Opportunity detail","导入批次":"Import batches",
+  "AI 工作台":"AI workbench","去公海池":"Lead pool","去工作台":"Dashboard","去数据分析":"Analytics","AI 助手":"AI Assistant","首页 · 数据地图":"Home · Data map","首页":"Home","工作台":"Dashboard","客户管理":"Customers","公海池":"Lead pool","线索管理":"Leads","商机管理":"Opportunities","商机列表":"Opportunity list","合同管理":"Contracts","订单管理":"Orders","发货管理":"Shipments","回款管理":"Payments","数据分析":"Analytics","系统设置":"Settings","客户 360° 视图":"Customer 360°","商机详情":"Opportunity detail","导入批次":"Import batches",
   "报表":"Reports","功能":"Features","工作台指标":"Dashboard KPIs","赢单率":"Win rate","漏斗转化":"Funnel","销售趋势":"Trend","销售排行":"Ranking","回款进度":"Payment progress","逾期预警":"Overdue","公海规则引擎":"Pool rules","数据字典":"Data dictionary","商机阶段":"Deal stages","数据层自检":"Data self-check","未执行":"Not run","演示数据":"Demo data","回收循环":"Recycle loop","去公海池 →":"To pool →",
   "导入":"Import","回收扫描":"Recycle scan","＋ 新建线索":"＋ New lead","＋ 新建商机":"＋ New opportunity","＋ 新建客户":"＋ New customer","＋ 新对话":"＋ New chat","新对话":"New chat","编辑":"Edit","添加跟进":"Add follow-up","记跟进":"Follow up","重命名":"Rename","置顶":"Pin","取消置顶":"Unpin","删除":"Delete","保存":"Save","保存中…":"Saving…","取消":"Cancel","确定":"OK","测试连接":"Test","测试中…":"Testing…","清空":"Clear","关闭自动记忆":"Memory off","开启自动记忆":"Memory on","改名":"Rename","停用":"Disable","启用":"Enable","添加":"Add","批量认领":"Bulk claim","分配":"Assign","调整参数 →":"Adjust params →","自动分配规则":"Auto-assign rules","退回公海":"Return to pool","公海中":"In pool","转为客户":"Convert to customer","推进阶段":"Advance","录入成交":"Record win","标记输单":"Mark loss","去核销":"Write off","看合同":"View contract","修改显示名":"Set display name",
   "状态":"Status","来源":"Source","负责人":"Owner","行业":"Industry","阶段":"Stage","搜索":"Search","全部":"All","全部（范围内）":"All (in scope)","规模":"Size","线索名称 / 联系人":"Lead / contact","客户名称":"Customer name","商机名 / 编号":"Opp / code","编号 / 名称":"Code / name","搜索公海线索":"Search pool","线索列表":"List","培育池":"Nurture","批次号":"Batch","类型":"Type","标题":"Title","说明":"Note","截止":"Due","总行数":"Rows","成功":"OK","失败":"Failed","失败原因摘要":"Error summary","操作人":"Operator","导入时间":"Imported at","编号":"Code","名称":"Name","电话":"Phone","入池原因":"Pool reason","入池时间":"Pooled at","金额":"Amount","创建":"Created","对象":"Object","方式":"Method","内容":"Content","时间":"Time","姓名":"Name","账号":"Account","角色":"Role","团队":"Team","职位":"Title","手机":"Mobile","邮箱":"Email","主联系人":"Primary","客户ID":"Customer ID","签约日":"Signed","计划编号":"Plan","期次":"Period","计划金额":"Plan amount","到期日":"Due date","发货单":"Shipment","订单":"Order","数量":"Qty","项目":"Project","客户":"Customer","合同":"Contracts","在途商机":"Open opps","商机金额":"Opp amount","联系人":"Contacts","线索编号":"Lead code","线索名称":"Lead name","下次跟进":"Next follow","停留":"Stay","建档时间":"Created at","客户编号":"Customer code","工商全称":"Legal name","企业规模":"Size","官网":"Website","地址":"Address","大区":"Region","备注":"Note","商机编号":"Opp code","商机名称":"Opp name","所属客户":"Customer","当前阶段":"Stage","成交金额":"Won amount","产品线":"Product line","预计成交":"Expected close","阶段停留":"In stage","报价折扣":"Discount","输单归因":"Loss reason","合同编号":"Contract code","回款进度":"Paid progress","序":"#","商机":"Opps","操作":"Actions","最后跟进":"Last follow","跟进记录":"Follow-ups","流转":"Transfers",
@@ -83,15 +83,13 @@ const TPL = `
       <div class="umenu" v-if="userMenu">
         <div class="hd">
           <div class="n">{{ user.name }}</div>
-          <div class="m"><span>{{ roleName }}</span><span class="mono">{{ health.version }} · build {{ (health.buildDate||'').slice(5,10) }}</span><span class="tag" :class="user.scope==='ALL'?'tone-info':'tone-grey'">{{ {ALL:t('全部数据'),TEAM:t('本团队'),SELF:t('仅本人')}[user.scope] }}</span><span class="mono">{{ user.teamName }}</span></div>
         </div>
-        <button @click="userMenu=false;renameSelf()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>{{ t('修改显示名') }}</button>
         <button v-if="user.role==='admin'" @click="userMenu=false;go('settings');setTab='llm'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3v7M8 6l4-3 4 3"/><circle cx="12" cy="15" r="6"/></svg>{{ t('模型接入') }}</button>
         <button @click="userMenu=false;go('settings');setTab='mem'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 4a5 5 0 015 5c0 2-1 3-2 4l-1 5h-4l-1-5c-1-1-2-2-2-4a5 5 0 015-5z"/></svg>{{ t('AI 记忆') }}</button>
       </div>
       <button class="user-chip" :class="{up:userMenu}" @click.stop="userMenu=!userMenu">
         <span class="uav">{{ user.name.slice(0,1) }}</span>
-        <span class="ui tx"><span class="n">{{ user.name }}</span><span class="r">{{ roleName }} · {{ user.teamName }}</span></span>
+        <span class="ui tx"><span class="n">{{ user.name }}</span></span>
         <span class="uc tx"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span>
       </button>
       <button class="collapse-btn" @click="toggleSide" :title="sideMini ? t('展开菜单') : t('收起菜单')">
@@ -160,7 +158,7 @@ const TPL = `
             <div class="fm-tiles">
               <div class="fm-tile dim" @click="go('settings');setTab='params'"><span class="t"><span class="ic" v-html="ic('edit',13)"></span>{{ t('公海规则引擎') }}</span><span class="s">{{ params.recycle_days }} / {{ params.protect_days }} / {{ params.claim_quota }}</span></div>
               <div class="fm-tile warn" @click="go('payments')"><span class="t"><span class="ic" v-html="ic('warn',13)"></span>{{ t('逾期预警') }}</span><span class="s">{{ dash.kpi.overdueCount }} {{ t('期') }} · {{ wan(dash.kpi.overdueAmount) }}</span></div>
-              <div class="fm-tile" @click="go('ai')"><span class="t"><span class="ic" v-html="ic('conv',13)"></span>{{ t('AI 助手') }}</span><span class="s">{{ aiStatus.configured ? aiStatus.model : t('内置规则应答') }}</span></div>
+              <div class="fm-tile" @click="go('ai')"><span class="t"><span class="ic" v-html="ic('conv',13)"></span>{{ t('AI 工作台') }}</span><span class="s">{{ aiStatus.configured ? aiStatus.model : t('内置规则应答') }}</span></div>
               <div class="fm-tile dim" @click="go('settings');setTab='dicts'"><span class="t"><span class="ic" v-html="ic('swap',13)"></span>{{ t('数据字典') }}</span><span class="s">{{ dicts.length }} {{ t('类') }} · {{ dictTotal }} {{ t('项') }}</span></div>
               <div class="fm-tile dim" @click="go('settings');setTab='stages'"><span class="t"><span class="ic" v-html="ic('edit',13)"></span>{{ t('商机阶段') }}</span><span class="s">{{ stages.length }} {{ t('个') }}</span></div>
                 <div class="fm-tile" @click="runSelftest"><span class="t"><span class="ic" v-html="ic('plus',13)"></span>{{ t('数据层自检') }}</span><span class="s">{{ selftest ? selftest.checks.filter(c=>c.pass).length + '/' + selftest.checks.length : t('未执行') }}</span></div>
@@ -398,7 +396,6 @@ const TPL = `
                 <button class="send" :disabled="!ai.input.trim() || ai.sending" @click="sendChat">↑</button>
               </div>
               <div class="foot">
-                <span class="chip">{{ t('＋ 附件') }}</span>
                 <div style="flex:1"></div>
                 <model-picker @manage="go('settings');setTab='llm'" @changed="onPick"></model-picker>
               </div>
@@ -421,7 +418,7 @@ const TPL = `
             <div class="stream" ref="stream">
               <div v-for="m in ai.msgs" :key="m.id" class="msg" :class="{me:m.role==='user'}">
                 <div class="av">{{ m.role==='user' ? user.name : 'AI' }}</div>
-                <div class="bub">{{ m.content }}<div class="cite" v-if="m.role==='assistant'"><b v-if="m.memorized!==2" @click="forgetMsg(m)">{{ t('这条不要记住') }}</b></div></div>
+                <div class="bub">{{ m.content }}<div class="cite" v-if="m.role==='assistant'"><span v-for="a in (m.actions||[])" :key="a.act" class="chip on" style="cursor:pointer;margin-right:6px" @click="runAiAction(a.act)">{{ t(a.label) }}</span><b v-if="m.memorized!==2" @click="forgetMsg(m)">{{ t('这条不要记住') }}</b></div></div>
               </div>
               <div v-if="ai.sending" class="msg"><div class="av">AI</div><div class="bub typing">{{ ai.stream }}</div></div>
             </div>
@@ -1460,6 +1457,7 @@ const app = createApp({
     },
     async enter() {
       this.nav = (await api.get("/meta/nav")).nav;
+      this.nav = this.nav.filter((m) => m.key !== "ai"); // AI 入口收敛到左上角 logo 点击
       await Promise.all([this.loadBase(), this.go("ai")]);
     },
     async loadBase() {
@@ -2262,6 +2260,22 @@ const app = createApp({
       this.ai.msgs = [];
       this.ai.ctx = null;
       this.ai.stream = "";
+      this.$nextTick(() => {
+        const el = this.$refs.tin;
+        if (el) el.focus();
+      });
+    },
+    runAiAction(act) {
+      const table = {
+        openLeadCreate: () => this.openLeadCreate(),
+        openCustCreate: () => this.openCustCreate(),
+        openOppCreate: () => this.openOppCreate(),
+        openImport: () => this.openImport(),
+        go_pool: () => this.go("pool"),
+        go_dashboard: () => this.go("dashboard"),
+        go_analytics: () => this.go("analytics"),
+      };
+      (table[act] || (() => {}))();
     },
     grow(e) {
       const el = e.target;
@@ -2297,7 +2311,7 @@ const app = createApp({
       this.ai.msgs.push({ id: "tmp" + Date.now(), role: "user", content: text });
       this.scrollBottom();
       try {
-        const res = await fetch("/api/ai/chat", {
+        const res = await fetch((globalThis.__M10_CRM_API_BASE__ ?? "api") + "/ai/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
@@ -2329,7 +2343,7 @@ const app = createApp({
                 this.ai.stream += d.text;
                 this.scrollBottom();
               } else if (d.event === "done") {
-                this.ai.msgs.push({ id: d.messageId, role: "assistant", content: this.ai.stream, memories_used: (d.context && d.context.memories) || 0, memorized: 0 });
+                this.ai.msgs.push({ id: d.messageId, role: "assistant", content: this.ai.stream, memories_used: (d.context && d.context.memories) || 0, memorized: 0, actions: d.actions || [] });
                 if (d.title) this.ai.title = d.title;
                 this.ai.ctx = d.context;
               } else if (d.event === "error") {

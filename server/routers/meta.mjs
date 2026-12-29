@@ -94,7 +94,7 @@ function nextCode(db, obj) {
 }
 
 const NAV = [
-  { key: 'ai', label: 'AI 助手', phase: 'P1' },
+  { key: 'ai', label: 'AI 工作台', phase: 'P1' },
   { key: 'home', label: '首页 · 数据地图', phase: 'P1' },
   { key: 'dashboard', label: '工作台', phase: 'P2' },
   { key: 'customers', label: '客户管理', phase: 'P1' },

@@ -25,11 +25,42 @@ export function apply(ctx, config = {}) {
     throw { ok: false, message: `本地数据初始化失败：${e?.message ?? e}` }
   }
 
+  // 排查探针：确认 apply 是否随重装重新执行
+  try {
+    engine.db.prepare('INSERT INTO audit_log(obj_type,obj_id,action,acted_at) VALUES (?,?,?,?)')
+      .run('dsh-apply', 'probe', 'apply 执行', new Date().toISOString().slice(0, 19).replace('T', ' '))
+  } catch { /* 审计失败不影响 */ }
+
   // 读包内静态资源备好伺服（路径相对 import.meta.url 定位，勿依赖 cwd）
   let assets = new Map()
   try { assets = loadAssetsSync() } catch (e) { console.error('[dsh-plugin-m10-crm] load assets failed:', e?.message) }
 
   const handler = wrapHandler(engine, routePrefix, assets)
+
+  // 左下角用户与 Harness 登录身份对齐：Host ctx 上的 deepseekAccount 服务
+  // （官方可选访问 ctx.get，部分时序下服务晚于插件挂载，做几次延迟重试）。
+  // 取登录账号的平台资料名（getProfile → AccountProfile.name）注入显示层；
+  // 结果写审计便于排查；未登录/资料缺失时静默，保持库内用户名。
+  let bridged = false
+  const bridgeDshUser = (attempt = 0) => {
+    if (bridged) return
+    let acc
+    try { acc = ctx.get('deepseekAccount') } catch { acc = undefined }
+    if (!acc || typeof acc.getProfile !== 'function') {
+      if (attempt < 5) setTimeout(() => { try { bridgeDshUser(attempt + 1) } catch {} }, 3000)
+      return
+    }
+    bridged = true
+    const client = { version: '0.1.9', locale: 'zh-CN', timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60 }
+    acc.getProfile(client).then(profile => {
+      engine.setDshProfile(profile ?? null)
+      const p = profile && profile.status === 'ready' ? profile.value : null
+      // 与 Harness 账号区显示同源：profile.name（平台资料里填什么就显示什么）
+      const name = p && p.name ? String(p.name) : null
+      if (name) engine.setDshName(name)
+    }).catch(() => {})
+  }
+  bridgeDshUser()
 
   // 同源路由注册（幂等）：inject 即时回调 + 启动轮询兜底。
   // aipp 实测：webServer 服务组装时序存在间歇竞态——inject 回调可能不触发，
