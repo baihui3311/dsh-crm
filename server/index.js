@@ -62,6 +62,51 @@ export function apply(ctx, config = {}) {
   }
   bridgeDshUser()
 
+  // AI 问答与 Harness 模型接入对齐：Host ctx 上的 llm 服务（模型池适配器注册表）
+  // + agentDefaultModel（DSH 默认模型选择），把「流式模型调用」桥接给 CRM。
+  // 服务晚于插件挂载时做几次延迟重试；拿到后注入 engine（chat 优先走此路径）。
+  let llmBridged = false
+  const bridgeDshLlm = (attempt = 0) => {
+    if (llmBridged) return
+    let llm
+    let adm
+    try {
+      llm = ctx.get('llm')
+      adm = ctx.get('agentDefaultModel')
+    } catch { llm = undefined }
+    if (!llm || typeof llm.stream !== 'function' || !adm || typeof adm.currentSelection !== 'function') {
+      if (attempt < 6) setTimeout(() => { try { bridgeDshLlm(attempt + 1) } catch {} }, 4000)
+      return
+    }
+    const sel = adm.currentSelection()
+    llmBridged = true
+    engine.setDshLlm(async (messages, system, signal, sessionId) => {
+      const cur = adm.currentSelection?.() ?? sel
+      const provider = cur?.provider ?? sel.provider
+      const model = cur?.model ?? sel.model
+      // DSH llm 适配器期望 content 为 ContentBlock 数组；CRM 内部是纯字符串
+      const norm = messages.map(m => ({
+        role: m.role,
+        content: typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : m.content,
+      }))
+      const out = []
+      const options = { provider, model, messages: norm }
+      if (signal) options.signal = signal
+      if (sessionId) options.sessionId = sessionId
+      if (system) options.system = system
+      for await (const chunk of llm.stream(options)) {
+        if (chunk.type === 'text-delta') out.push(chunk.text)
+        if (chunk.type === 'finish' && chunk.reason?.kind === 'error') {
+          throw new Error(chunk.reason.failure?.message ?? 'DSH model call failed')
+        }
+      }
+      return out.join('')
+    }, `${sel.provider} · ${sel.model}`)
+  }
+  bridgeDshLlm()
+  setTimeout(() => { try { bridgeDshLlm() } catch {} }, 6000)
+  setTimeout(() => { try { bridgeDshLlm() } catch {} }, 15000)
+
   // 同源路由注册（幂等）：inject 即时回调 + 启动轮询兜底。
   // aipp 实测：webServer 服务组装时序存在间歇竞态——inject 回调可能不触发，
   // 轮询直到注册成功；auth: 'anonymous' 必须显式声明（桌面壳页面靠 URL token
@@ -263,12 +308,12 @@ function errorResponse(e) {
   }
   const trace = String(Date.now() % 1000000).padStart(6, '0')
   try {
-    // 与 Python 版一致：未处理异常写审计，留 trace 供排查
+    // 与 Python 版一致：未处理异常写审计，留 trace + 堆栈供排查
     import('./db.mjs').then(({ getDefaultDb, dbNow }) => {
       const db = getDefaultDb()
       if (db) {
         db.prepare('INSERT INTO audit_log(obj_type,obj_id,action,after_value,acted_at) VALUES (?,?,?,?,?)')
-          .run('server-error', 'unhandled', '未处理异常', `trace=${trace} ${e?.name ?? 'Error'}: ${e?.message ?? e}`, dbNow())
+          .run('server-error', 'unhandled', '未处理异常', `trace=${trace} ${e?.name ?? 'Error'}: ${e?.message ?? e}\nSTACK: ${String(e?.stack ?? '').slice(0, 700)}`, dbNow())
       }
     }).catch(() => {})
   } catch { /* 审计失败不影响响应 */ }

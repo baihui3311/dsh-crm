@@ -3,7 +3,7 @@
 import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { openDb, initDb, pragmas, setDefaultDb, dbNow } from './db.mjs'
+import { openDb, initDb, pragmas, setDefaultDb, dbNow, setDshModelName } from './db.mjs'
 import { ApiError, ok } from './common.mjs'
 import { matchRoute } from './router.mjs'
 import { createScheduler } from './scheduler.mjs'
@@ -46,6 +46,8 @@ export function createEngine(config = {}) {
   setDefaultDb(db)
   let dshUserName = null
   let dshProfileRaw = null
+  let dshLlmBridge = null
+  let dshModelName = null
 
   const scheduler = createScheduler(db)
   scheduler.start()
@@ -88,6 +90,16 @@ export function createEngine(config = {}) {
     dshProfile() {
       return dshProfileRaw
     },
+    setDshLlm(bridge, modelName) {
+      dshLlmBridge = typeof bridge === 'function' ? bridge : null
+      setDshModelName(modelName ?? null)
+    },
+    dshLlm() {
+      return dshLlmBridge
+    },
+    dshModel() {
+      return dshModelName
+    },
 
     close() {
       try { scheduler.stop() } catch { /* 已停止 */ }
@@ -113,7 +125,8 @@ export function createEngine(config = {}) {
       }
       const hit = matchRoute(table, method.toUpperCase(), pathname)
       if (!hit) return { status: 404, json: { code: 404, msg: 'not found', data: null } }
-      const ctx = { user, query, body, params: hit.params, ip, db, routePrefix, method, path: pathname, scheduler }
+      const ctx = { user, query, body, params: hit.params, ip, db, routePrefix, method, path: pathname, scheduler,
+        dshLlm: () => dshLlmBridge, dshModel: () => dshModelName }
       let data
       try {
         data = await hit.route.handler(ctx)

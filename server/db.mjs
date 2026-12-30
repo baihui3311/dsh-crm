@@ -31,6 +31,15 @@ export function openDb(dbPath) {
   return db
 }
 
+/* DSH 默认模型名（由插件宿主在桥接 llm 服务时注入），供 buildMessages 等底层模块读取 */
+let dshModelName = null
+export function setDshModelName(n) {
+  dshModelName = n ? String(n) : null
+}
+export function getDshModelName() {
+  return dshModelName
+}
+
 export function query(db, sql, params = []) {
   return db.prepare(sql).all(...params)
 }

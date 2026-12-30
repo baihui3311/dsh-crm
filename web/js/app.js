@@ -22,7 +22,7 @@ const MONEY = new Set(["amount_fen","plan_amount_fen","paid_amount_fen","win_amo
 /* 英文字典：中文原文即 key，缺失时回退中文。 */
 const I18N_EN = {
   "AI 记忆": "AI memory", "CSV 文本（表头含 客户名称、手机号）": "CSV text (headers: customer name, phone)", "停留天数": "Days in pool", "关联合同": "Contracts", "内置应答是未配置 Key 时的自动降级，无需手动选择": "Built-in replies are the automatic fallback without a key; nothing to choose", "决策链、竞争态势、历史合作等": "Decision chain, competitors, history…", "删除会话": "Delete chat", "可下推合同": "Push contract", "合作中": "Active", "培育": "Nurturing", "基本信息": "Basic", "姓名（左下角与业务记录里显示）": "Name (sidebar & records)", "客户状态": "Status", "导入线索": "Import leads", "将生成客户与主联系人，线索置为已转化并保留回溯。": "Creates a customer with a primary contact; the lead is marked converted and stays traceable.", "尚未配置 API Key": "No API key configured", "已下推合同": "Contract pushed", "已保存": "Saved", "已保存并写入用户环境变量": "Saved to user env vars", "已推进至": "Advanced to", "已赢单": "Won", "已退回公海": "Returned to pool", "当前只读": "Read-only", "成交金额（万）": "Won amount (10k)", "手机号": "Phone", "折扣": "Discount", "报价折扣 %（进入方案报价必填）": "Discount % (required at Proposal)", "掉入原因": "Pool reason", "掉入时间": "Pooled at", "接收人": "New owner", "推进说明": "Advance note", "收起菜单": "Collapse", "新增客户": "New customer", "新增阶段": "New stage", "新建商机": "New opportunity", "新建客户": "New customer", "新建线索": "New lead", "显示名已更新": "Display name updated", "期名": "Period", "模型接入": "Model access", "管道": "Pipeline", "线索处理": "Lead handling", "编辑客户": "Edit customer", "编辑线索": "Edit lead", "职务": "Job title", "行业 / 规模": "Industry / size", "设为主联系人": "Set as primary", "该会话的全部消息与摘要将一并删除。": "All messages and summaries of this chat will be deleted.", "负责人：": "Owner: ", "返回商机看板": "Back to board", "返回客户列表": "Back to customers", "金额（万）": "Amount (10k)", "阶段变更流水": "Stage history", "随负责人带出": "From owner", "默认公海 ▾": "Default pool ▾", "＋ 新增": "＋ Add", "＋ 新增跟进": "＋ Add follow-up", "＋ 添加联系人": "＋ Add contact", "＋ 记跟进": "＋ Follow up", "＋ 附件": "＋ Attach",
-  "AI 工作台":"AI workbench","去公海池":"Lead pool","去工作台":"Dashboard","去数据分析":"Analytics","AI 助手":"AI Assistant","首页 · 数据地图":"Home · Data map","首页":"Home","工作台":"Dashboard","客户管理":"Customers","公海池":"Lead pool","线索管理":"Leads","商机管理":"Opportunities","商机列表":"Opportunity list","合同管理":"Contracts","订单管理":"Orders","发货管理":"Shipments","回款管理":"Payments","数据分析":"Analytics","系统设置":"Settings","客户 360° 视图":"Customer 360°","商机详情":"Opportunity detail","导入批次":"Import batches",
+  "AI 工作台":"AI workbench","AI 助手":"AI Assistant","首页 · 数据地图":"Home · Data map","首页":"Home","工作台":"Dashboard","客户管理":"Customers","公海池":"Lead pool","线索管理":"Leads","商机管理":"Opportunities","商机列表":"Opportunity list","合同管理":"Contracts","订单管理":"Orders","发货管理":"Shipments","回款管理":"Payments","数据分析":"Analytics","系统设置":"Settings","客户 360° 视图":"Customer 360°","商机详情":"Opportunity detail","导入批次":"Import batches",
   "报表":"Reports","功能":"Features","工作台指标":"Dashboard KPIs","赢单率":"Win rate","漏斗转化":"Funnel","销售趋势":"Trend","销售排行":"Ranking","回款进度":"Payment progress","逾期预警":"Overdue","公海规则引擎":"Pool rules","数据字典":"Data dictionary","商机阶段":"Deal stages","数据层自检":"Data self-check","未执行":"Not run","演示数据":"Demo data","回收循环":"Recycle loop","去公海池 →":"To pool →",
   "导入":"Import","回收扫描":"Recycle scan","＋ 新建线索":"＋ New lead","＋ 新建商机":"＋ New opportunity","＋ 新建客户":"＋ New customer","＋ 新对话":"＋ New chat","新对话":"New chat","编辑":"Edit","添加跟进":"Add follow-up","记跟进":"Follow up","重命名":"Rename","置顶":"Pin","取消置顶":"Unpin","删除":"Delete","保存":"Save","保存中…":"Saving…","取消":"Cancel","确定":"OK","测试连接":"Test","测试中…":"Testing…","清空":"Clear","关闭自动记忆":"Memory off","开启自动记忆":"Memory on","改名":"Rename","停用":"Disable","启用":"Enable","添加":"Add","批量认领":"Bulk claim","分配":"Assign","调整参数 →":"Adjust params →","自动分配规则":"Auto-assign rules","退回公海":"Return to pool","公海中":"In pool","转为客户":"Convert to customer","推进阶段":"Advance","录入成交":"Record win","标记输单":"Mark loss","去核销":"Write off","看合同":"View contract","修改显示名":"Set display name",
   "状态":"Status","来源":"Source","负责人":"Owner","行业":"Industry","阶段":"Stage","搜索":"Search","全部":"All","全部（范围内）":"All (in scope)","规模":"Size","线索名称 / 联系人":"Lead / contact","客户名称":"Customer name","商机名 / 编号":"Opp / code","编号 / 名称":"Code / name","搜索公海线索":"Search pool","线索列表":"List","培育池":"Nurture","批次号":"Batch","类型":"Type","标题":"Title","说明":"Note","截止":"Due","总行数":"Rows","成功":"OK","失败":"Failed","失败原因摘要":"Error summary","操作人":"Operator","导入时间":"Imported at","编号":"Code","名称":"Name","电话":"Phone","入池原因":"Pool reason","入池时间":"Pooled at","金额":"Amount","创建":"Created","对象":"Object","方式":"Method","内容":"Content","时间":"Time","姓名":"Name","账号":"Account","角色":"Role","团队":"Team","职位":"Title","手机":"Mobile","邮箱":"Email","主联系人":"Primary","客户ID":"Customer ID","签约日":"Signed","计划编号":"Plan","期次":"Period","计划金额":"Plan amount","到期日":"Due date","发货单":"Shipment","订单":"Order","数量":"Qty","项目":"Project","客户":"Customer","合同":"Contracts","在途商机":"Open opps","商机金额":"Opp amount","联系人":"Contacts","线索编号":"Lead code","线索名称":"Lead name","下次跟进":"Next follow","停留":"Stay","建档时间":"Created at","客户编号":"Customer code","工商全称":"Legal name","企业规模":"Size","官网":"Website","地址":"Address","大区":"Region","备注":"Note","商机编号":"Opp code","商机名称":"Opp name","所属客户":"Customer","当前阶段":"Stage","成交金额":"Won amount","产品线":"Product line","预计成交":"Expected close","阶段停留":"In stage","报价折扣":"Discount","输单归因":"Loss reason","合同编号":"Contract code","回款进度":"Paid progress","序":"#","商机":"Opps","操作":"Actions","最后跟进":"Last follow","跟进记录":"Follow-ups","流转":"Transfers",
@@ -389,8 +389,12 @@ const TPL = `
 
         <section class="conv-main">
           <div v-if="!ai.sid" class="hero-chat">
+            <div class="hero-inner">
             <div class="big">{{ greeting }}，{{ user.name }}</div>
-            <div class="in dock mpop-wrap">
+            <div class="in dock mpop-wrap" style="position:relative">
+              <div v-if="aiSuggest.length" class="ai-suggest">
+                <span class="chip" v-for="s in aiSuggest" :key="s.act" style="cursor:pointer" @click="runAiGo(s)">{{ t(s.label) }}</span>
+              </div>
               <div class="box">
                 <textarea ref="tin" rows="3" v-model="ai.input" @input="grow" @keydown.enter.exact.prevent="sendChat" :placeholder="t('例如：这周该优先跟哪几个商机？')"></textarea>
                 <button class="send" :disabled="!ai.input.trim() || ai.sending" @click="sendChat">↑</button>
@@ -403,6 +407,7 @@ const TPL = `
             <div class="recent">
               <span v-for="s in ai.sessions.slice(0,3)" :key="s.id" @click="openChat(s.id)">{{ s.title }} · {{ relTime(s.last_at) }}</span>
               <span style="border-style:dashed" @click="newChat">{{ t('新对话') }}</span>
+            </div>
             </div>
           </div>
 
@@ -422,7 +427,10 @@ const TPL = `
               </div>
               <div v-if="ai.sending" class="msg"><div class="av">AI</div><div class="bub typing">{{ ai.stream }}</div></div>
             </div>
-            <div class="dock">
+            <div class="dock" style="position:relative">
+              <div v-if="aiSuggest.length" class="ai-suggest">
+                <span class="chip" v-for="s in aiSuggest" :key="s.act" style="cursor:pointer" @click="runAiGo(s)">{{ t(s.label) }}</span>
+              </div>
               <div class="box">
                 <textarea ref="tin" rows="2" v-model="ai.input" @input="grow" @keydown.enter.exact.prevent="sendChat"></textarea>
                 <button class="send" :disabled="!ai.input.trim() || ai.sending" @click="sendChat">↑</button>
@@ -1402,6 +1410,38 @@ const app = createApp({
     isTerminal() {
       return ["已赢单", "已输单"].includes(this.d.stage) || ["已赢单", "已输单"].includes(this.d.status);
     },
+    aiSuggest() {
+      const q = (this.ai.input || "").trim();
+      if (!q) return [];
+      const defs = [
+        [["线索", "线索管理"], "线索管理", "leads", "go"],
+        [["公海", "公海池"], "公海池", "pool", "go"],
+        [["客户", "客户管理"], "客户管理", "customers", "go"],
+        [["商机", "商机管理"], "商机管理", "opportunities", "go"],
+        [["合同", "合同管理"], "合同管理", "contracts", "go"],
+        [["订单", "订单管理"], "订单管理", "orders", "go"],
+        [["发货", "发货管理"], "发货管理", "shipments", "go"],
+        [["回款", "回款管理", "收款"], "回款管理", "payments", "go"],
+        [["待办", "工作台"], "工作台", "dashboard", "go"],
+        [["数据分析", "报表", "统计"], "数据分析", "analytics", "go"],
+        [["新建线索", "加线索"], "新建线索", "openLeadCreate", "open"],
+        [["新建客户", "加客户"], "新建客户", "openCustCreate", "open"],
+        [["新建商机", "加商机"], "新建商机", "openOppCreate", "open"],
+        [["导入线索", "批量导入"], "导入线索", "openImport", "open"],
+      ];
+      const hits = [];
+      const seen = new Set();
+      for (const [keys, label, act, kind] of defs) {
+        for (const k of keys) {
+          if (q.includes(k) && !seen.has(act)) {
+            hits.push({ label, act, kind });
+            seen.add(act);
+            break;
+          }
+        }
+      }
+      return hits.slice(0, 4);
+    },
     paramGroups() {
       const groups = {};
       const known = new Set(Object.keys(this.paramMeta));
@@ -2297,6 +2337,10 @@ const app = createApp({
         const el = this.$refs.stream;
         if (el) el.scrollTop = el.scrollHeight;
       });
+    },
+    runAiGo(s) {
+      if (s.kind === "go") this.go(s.act);
+      else if (typeof this[s.act] === "function") this[s.act]();
     },
     async sendChat() {
       const text = (this.ai.input || "").trim();

@@ -14,7 +14,7 @@ import { spawn } from 'node:child_process'
 
 import { createRouter } from '../router.mjs'
 import { ApiError, ok, audit, now } from '../common.mjs'
-import { query as dbQuery, queryOne, execute, scalar } from '../db.mjs'
+import { query as dbQuery, queryOne, execute, scalar, getDshModelName } from '../db.mjs'
 import { requireAdmin, scopeSql } from '../auth.mjs'
 
 export const router = createRouter()
@@ -254,8 +254,8 @@ function buildMessages(db, user, question, sessionId) {
     memories: memories.length,
     memoriesDropped: dropped,
     ctxChars: ctxText.length,
-    model: configured() ? modelName() : '内置规则应答',
-    configured: configured(),
+    model: getDshModelName() || (configured() ? modelName() : '内置规则应答'),
+    configured: configured() || !!getDshModelName(),
   }
   return [messages, view]
 }
@@ -514,8 +514,9 @@ function matchActions(question) {
 
 router.get('/ai/status', async ctx => {
   return ok({
-    configured: configured(),
-    model: configured() ? modelName() : null,
+    configured: !!ctx.dshLlm?.() || configured(),
+    model: getDshModelName() || (configured() ? modelName() : null),
+    source: ctx.dshLlm?.() ? 'dsh' : (configured() ? 'env' : 'builtin'),
     base: configured() ? baseUrl() : null,
     memoryEnabled: !!param(ctx.db, 'ai_memory_enabled', 1),
     level: scalar(ctx.db, "SELECT value FROM sys_param WHERE key='ai_temperature'", [], 'medium') || 'medium',
@@ -676,7 +677,24 @@ router.post('/ai/chat', async ctx => {
   parts.push(sse({ event: 'meta', sessionId: sid, messageId: qid, context: view }))
   const buf = []
   let err = null
-  if (view.configured) {
+  const dshLlm = typeof ctx.dshLlm === 'function' ? ctx.dshLlm() : null
+  if (dshLlm) {
+    // DSH 模型路径：与 Harness 模型接入同源（默认模型选择 + 模型池适配器）
+    try {
+      const delta = await dshLlm(messagesPayload, null, null, sid)
+      for (let i = 0; i < delta.length; i += 48) {
+        const chunk = delta.slice(i, i + 48)
+        buf.push(chunk)
+        parts.push(sse({ event: 'delta', text: chunk }))
+      }
+    } catch (exc) {
+      err = `${exc?.name ?? 'Error'}: ${exc?.message ?? exc}`.slice(0, 180)
+      try {
+        engine.db.prepare('INSERT INTO audit_log(obj_type,obj_id,action,after_value,acted_at) VALUES (?,?,?,?,?)')
+          .run('dsh-llm-err', 'chat', '诊断', String(exc?.stack ?? '').slice(0, 900), now())
+      } catch { /* 审计失败不影响 */ }
+    }
+  } else if (view.configured) {
     try {
       for await (const delta of streamLLM(ctx.db, messagesPayload)) {
         buf.push(delta)
@@ -695,7 +713,7 @@ router.post('/ai/chat', async ctx => {
       parts.push(sse({ event: 'delta', text: chunk }))
     }
   }
-  const actions = view.configured ? [] : matchActions(question)
+  const actions = matchActions(question)
   const reply = buf.join('')
   const mid = execute(
     ctx.db,

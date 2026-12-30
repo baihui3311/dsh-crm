@@ -123,3 +123,12 @@
 - **文档**：开发机同步源码时 CHANGELOG/PROGRESS 被旧副本覆盖，本次恢复 0.1.2 记录并补 0.2.5；i18n 补 3 个动作词条英文（去公海池/去工作台/去数据分析）。
 - 验证：`node --check` 5 个变更文件全绿；selfcheck 20/20 通过。
 - 版本备注：0.2.0–0.2.4 为开发机内部迭代号，未发布 npm。
+
+### 2026-12-30 · v0.3.5 变更明细
+
+- **新增·AI 桥接宿主模型**：`index.js` 桥接宿主 `llm` 服务 + `agentDefaultModel.currentSelection`（6 次×4s 延迟重试），`engine.setDshLlm` 注入桥接函数（消息转 ContentBlock 数组）；`ai/chat` 优先走 dshLlm 流式路径，异常写 `dsh-llm-err` 审计后降级 env/builtin；`db.mjs` 增 `dshModelName` 全局存取；`ai/status` 加 `source`（dsh/env/builtin）与生效模型名。
+- **新增·输入联想**：`app.js` `aiSuggest` computed——按输入关键词匹配 10 个页面给出直达 chips（`runAiGo`）；`app.css` 补 `.ai-suggest` 样式。
+- **修复（发布侧）**：联想 chips `{{ s.label }}` 补 `t()` 包裹（英文界面此前会漏中文，标签词条均已存在）。
+- **临时诊断仍保留**：`GET /p2/dsh-debug`、apply 审计探针（开发机未按计划移除，再次标注）。
+- **发布方式备注**：开发机未同步源码树，本版由 `dsh-plugin-m10-crm-0.3.5.tgz`（2026-12-30 10:18 包）重建仓库树后发布，CHANGELOG/PROGRESS 由发布侧恢复补写。
+- 验证：`node --check` 变更文件全绿；selfcheck 通过。

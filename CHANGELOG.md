@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.5] - 2026-12-30
+
+### Added
+
+- AI 问答桥接 Harness 模型接入：优先走宿主 `llm` 服务（模型池适配器 + `agentDefaultModel` 默认模型选择）流式回答，无需自配 API Key；失败降级回自配 Key / 内置规则应答，桥接错误写入审计
+- AI 工作台输入框实时联想：按关键词给出页面直达建议 chips（线索/公海/客户/商机/合同/订单/发货/回款/工作台/分析），中英双语
+- `ai/status` 增加 `source` 字段（dsh / env / builtin）与当前生效模型名展示
+
+### Notes
+
+- 0.3.0–0.3.4 为内部迭代版本号，未发布 npm
+- 临时诊断（`GET /p2/dsh-debug`、apply 审计探针）本版仍保留，计划后续版本移除
+
 ## [0.2.5] - 2026-12-29
 
 ### Added

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-m10-crm",
-  "version": "0.2.5",
+  "version": "0.3.5",
   "description": "M10 CRM 个人版：线索到回款全流程 + AI 助手，本地 SQLite 单机运行",
   "keywords": [
     "dsh-plugin",
@@ -35,10 +35,6 @@
     "CHANGELOG.md",
     "README.md"
   ],
-  "scripts": {
-    "selfcheck": "node launcher.mjs selfcheck",
-    "serve": "node launcher.mjs serve"
-  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -49,5 +45,9 @@
     }
   },
   "dependencies": {},
-  "devDependencies": {}
+  "devDependencies": {},
+  "scripts": {
+    "selfcheck": "node launcher.mjs selfcheck",
+    "serve": "node launcher.mjs serve"
+  }
 }
